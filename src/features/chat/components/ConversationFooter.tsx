@@ -611,8 +611,13 @@ export function ConversationFooter({
     <>
       <div
         ref={dropRef}
-        className="relative flex w-full flex-col gap-2.5 bg-background-primary-default px-4 pt-2.5 pb-2"
+        className="relative flex w-full flex-col gap-1.5 bg-background-primary-default px-4 pt-1.5 pb-1.5"
       >
+        {/* Soft dissolve edge so scrolled messages melt behind the floating composer */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 -top-6 h-6 bg-linear-to-t from-background-primary-default to-transparent"
+        />
         {isDragOver && (
           <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-xl border-2 border-dashed border-border-focus-ring bg-background-primary-default/85">
             <span className="text-body-medium text-text-secondary">

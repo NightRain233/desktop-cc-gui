@@ -166,11 +166,11 @@ export function AiChatSidebar({
       )}
     >
       {!flat && <SidebarDragStrip onClose={onClose} onOpenSearch={openSearch} />}
-      <div className="flex min-h-0 w-full flex-1 flex-col gap-3 p-3">
+      <div className="flex min-h-0 w-full flex-1 flex-col gap-2.5 px-2.5 pt-1 pb-2.5">
         {flat && <SidebarBrandRow onOpenSearch={openSearch} />}
 
         <div
-          className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain scrollbar-none"
+          className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain scrollbar-none"
           onContextMenu={onCreateGroup ? openBlankMenu : undefined}
         >
           <SidebarPrimaryNav

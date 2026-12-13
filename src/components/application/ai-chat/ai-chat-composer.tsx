@@ -288,10 +288,10 @@ export function Composer({
     <div
       ref={wrapperRef}
       className={cx(
-        "relative flex w-full flex-col gap-1 rounded-2xl border p-2 shadow-xs",
+        "relative flex w-full flex-col gap-1.5 rounded-[20px] border transition-[border-color,box-shadow] duration-200 ease-out",
         isCollapsed
           ? "h-2 gap-0 border-transparent bg-transparent p-0 shadow-none"
-          : "border-separator-border bg-background-primary-default",
+          : "border-border-composer bg-background-elevated px-3 pt-2.5 pb-2.5 shadow-composer focus-within:border-border-composer-focus focus-within:shadow-composer-focus",
         className,
       )}
     >
@@ -364,7 +364,7 @@ export function Composer({
 /* -------------------------------------------------------------- status bar */
 const CONTEXT_POPOVER_CLASSES = cx(
   "w-[340px] max-w-[calc(100vw-32px)] origin-bottom-right",
-  "rounded-2xl border border-border-button-default bg-background-primary-default p-2 shadow-dropdown",
+  "rounded-2xl border border-border-button-default bg-background-elevated p-2 shadow-dropdown",
   "transition duration-150 ease-out",
   "data-[entering]:opacity-0 data-[entering]:scale-95 data-[entering]:blur-[2px]",
   "data-[exiting]:opacity-0 data-[exiting]:scale-95 data-[exiting]:blur-[2px]",
@@ -443,8 +443,8 @@ function ProxyQuickToggle() {
         isDisabled={busy}
         onPress={() => void toggle()}
         className={cx(
-          "flex cursor-pointer items-center rounded-full p-1.5 outline-none transition-colors duration-150 ease focus-visible:ring-2 focus-visible:ring-border-focus-ring",
-          enabled ? "text-notification-success-foreground" : "text-foreground-icon-tertiary",
+          "flex size-8 cursor-pointer items-center justify-center rounded-lg outline-none transition-colors duration-150 ease hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring",
+          enabled ? "text-notification-success-foreground" : "text-foreground-icon-tertiary hover:text-foreground-icon-secondary",
         )}
       >
         <Globe className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
@@ -553,10 +553,10 @@ export function ComposerContextControls({
         <AriaButton
           ref={contextTriggerRef}
           aria-label={t("chat.contextWindow")}
-          className="flex cursor-pointer items-center gap-1 rounded-[40px] py-1 pr-2 pl-1.5 outline-none transition-colors duration-150 ease hover:bg-background-tertiary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+          className="flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2 outline-none transition-colors duration-150 ease hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring"
         >
           <ContextRing pct={usagePct ?? 0} />
-          <span className="text-caption-1-medium whitespace-nowrap text-text-tertiary">
+          <span className="text-caption-1-medium tabular-nums whitespace-nowrap text-text-tertiary">
             {usagePct ?? 0}%
           </span>
         </AriaButton>
@@ -628,7 +628,7 @@ export function StatusBar({
   const hasFolders = !!folders && folders.length > 0;
   if (!hasFolders && !branch && pluginItems.length === 0 && hideContextControls) return null;
   return (
-    <div className="flex h-[26px] w-full items-center justify-between px-2 select-none">
+    <div className="flex h-[22px] w-full items-center justify-between px-2 select-none">
       <div className="flex min-w-0 items-center gap-3">
         {hasFolders && (
           <ProjectFolderMenu

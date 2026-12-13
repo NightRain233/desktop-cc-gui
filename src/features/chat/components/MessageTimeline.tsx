@@ -35,6 +35,7 @@ import { modelDisplayName } from "@/features/chat/model-display-name";
 import { ProcessDisclosure, type ProcessSearchTarget } from "./ProcessDisclosure";
 import { ResponseCheckBadge } from "./response-check-badge";
 import { CollapsibleMessage } from "./CollapsibleMessage";
+import { ChatEmptyCanvas } from "./ChatEmptyCanvas";
 import { useScrollFollow, useTailPin } from "./use-scroll-follow";
 import { ScrollControl } from "./ScrollControl";
 import { pluginIdFromRegistryKey, timelineRowRegistry, useRegistry } from "@ccgui/plugin-sdk";
@@ -590,7 +591,7 @@ function UserMessageRow({ message, workspacePath }: { message: Message; workspac
     });
   }, [stripped.text, workspacePath]);
   return (
-    <div className="group -mr-1.5 ml-auto flex w-full min-w-0 flex-col items-end">
+    <div className="group flex w-full min-w-0 flex-col items-start">
       {stripped.agentName && (
         <AgentBadge
           name={stripped.agentName}
@@ -598,7 +599,7 @@ function UserMessageRow({ message, workspacePath }: { message: Message; workspac
           botId={stripped.botId}
         />
       )}
-      <div className="flex w-fit min-w-0 max-w-[72%] flex-col rounded-xl bg-bubble-user px-3.5 py-2.5 text-left text-body-regular whitespace-pre-wrap [overflow-wrap:anywhere] text-text-white max-md:max-w-[85%]">
+      <div className="flex w-fit min-w-0 max-w-full flex-col rounded-[16px] border border-border-bubble-user/85 bg-bubble-user px-4 py-2.5 text-left text-body-regular leading-[1.65] whitespace-pre-wrap [overflow-wrap:anywhere] text-bubble-user-text">
         <CollapsibleMessage>
           {message.images && message.images.length > 0 && (
             <MessageImages images={message.images} />
@@ -1215,24 +1216,27 @@ export const MessageTimeline = memo(function MessageTimeline({
       <div
         ref={scrollRef}
         className={cx(
-          "min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4",
+          "flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden px-4 pt-3 pb-4",
           anchors.length > 0 && MESSAGE_ANCHOR_RAIL_BAND_CLASS,
         )}
       >
-        <div data-sentinel className="h-px" />
+        <div data-sentinel className="h-px shrink-0" />
         {session.nextBefore && (
           <button
             type="button"
             onClick={onLoadEarlier}
-            className="mx-auto my-2 block rounded-full bg-background-tertiary-default px-3 py-1 text-caption-1-medium text-text-secondary hover:bg-background-secondary-hover"
+            className="mx-auto my-2 block shrink-0 rounded-full border border-border-button-default bg-background-elevated px-3.5 py-1 text-caption-1-medium text-text-secondary shadow-2xs transition-colors hover:bg-background-primary-hover hover:text-text-primary"
           >
             {t("chat.loadEarlier")}
           </button>
         )}
+        {rows.length === 0 && !streaming && !session.loading && !session.compaction && !session.nextBefore && (
+          <ChatEmptyCanvas title={t("chat.emptySessionTitle")} />
+        )}
         <div
           data-virtual-inner
           style={{ height: virtualizer.getTotalSize(), position: "relative" }}
-          className={timelineColumnClass(wideLayout)}
+          className={cx("shrink-0", timelineColumnClass(wideLayout))}
         >
           {virtualizer.getVirtualItems().map((item) => {
             const isTail = item.index >= rows.length;
@@ -1248,7 +1252,7 @@ export const MessageTimeline = memo(function MessageTimeline({
                   width: "100%",
                   transform: `translateY(${item.start}px)`,
                 }}
-                className="py-2"
+                className="py-2.5"
               >
                 {isTail ? (
                   // A host-sent compaction already shows in place (its /compact

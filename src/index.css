@@ -178,43 +178,44 @@ body {
  * mode flips for free; only the md-* accents below are markdown-specific.
  * ------------------------------------------------------------------------- */
 :root {
-  --md-inline-code-bg: var(--color-background-tertiary-default);
-  --md-codeblock-bg: var(--color-background-tertiary-default);
+  --md-inline-code-bg: var(--color-background-secondary-default);
+  --md-inline-code-border: var(--color-border-button-default);
+  --md-codeblock-bg: var(--color-background-code);
+  --md-codeblock-header-bg: var(--color-background-secondary-default);
   --md-border: var(--color-separator-border);
-  --md-table-border: var(--color-border-button-hover);
-  /* File-link green ported from desktop-cc-gui (itself from
-     idea-claude-code-gui): light #107c10 / dark #a5d6a7. */
-  --md-link-color: #107c10;
+  --md-table-border: var(--color-separator-border);
+  /* Refined editorial forest green for workspace/markdown links */
+  --md-link-color: #166534;
   /* GitHub alert accents (light-theme values; dark overrides below). */
-  --md-alert-note: #0969da;
-  --md-alert-tip: #1a7f37;
-  --md-alert-important: #8250df;
-  --md-alert-warning: #9a6700;
-  --md-alert-caution: #cf222e;
+  --md-alert-note: #3e52d1;
+  --md-alert-tip: #15803d;
+  --md-alert-important: #7c3aed;
+  --md-alert-warning: #a16207;
+  --md-alert-caution: #dc2626;
   /* hljs token palettes live in styles/theme.css (--color-md-token-*). */
 }
 .dark {
-  --md-link-color: #a5d6a7;
-  --md-alert-note: #4493f8;
-  --md-alert-tip: #3fb950;
-  --md-alert-important: #ab7df8;
-  --md-alert-warning: #d29922;
-  --md-alert-caution: #f85149;
+  --md-link-color: #86efac;
+  --md-alert-note: #758bfd;
+  --md-alert-tip: #4ade80;
+  --md-alert-important: #c084fc;
+  --md-alert-warning: #fbbf24;
+  --md-alert-caution: #f87171;
 }
 
 .prose-chat {
-  line-height: 1.7;
+  line-height: 1.72;
   overflow-wrap: break-word;
   word-break: break-word;
   min-width: 0;
 }
 
-/* Document-style block rhythm: siblings breathe, first/last stay flush. */
+/* Editorial document rhythm: clean tight flow between paragraphs, airy breaks before headings. */
 .prose-chat > * {
   margin: 0;
 }
 .prose-chat > * + * {
-  margin-top: 1.5em;
+  margin-top: 1.15em;
 }
 /* Large replies are parsed as several sibling trees. The wrapper keeps
  * block rhythm identical to the single-tree path, including the larger gap
@@ -223,13 +224,13 @@ body {
   margin: 0;
 }
 .prose-chat > .md-chunk > * + * {
-  margin-top: 1.5em;
+  margin-top: 1.15em;
 }
 .prose-chat > .md-chunk:not(:first-child) > :where(h1, h2):first-child {
-  margin-top: 2em;
+  margin-top: 1.75em;
 }
 .prose-chat > .md-chunk:not(:first-child) > :where(h3, h4, h5, h6):first-child {
-  margin-top: 1.6em;
+  margin-top: 1.4em;
 }
 
 .prose-chat :where(strong) {
@@ -238,9 +239,12 @@ body {
 .prose-chat :where(em) {
   font-style: italic;
 }
-/* thematic break (---): spacing alone separates blocks, no visible rule. */
+/* Subtle horizontal divider */
 .prose-chat :where(hr) {
-  display: none;
+  display: block;
+  border: 0;
+  border-top: 1px solid var(--md-border);
+  margin: 1.6em 0;
 }
 
 /* ---- Images: local workspace files and remote URLs share one frame ---- */
@@ -329,12 +333,12 @@ body {
   margin: 0;
 }
 
-/* ---- Quotes stay in the text flow (Codex style, no rail) ---- */
+/* ---- Quotes: restrained editorial left rail ---- */
 .prose-chat :where(blockquote) {
-  padding-left: 0;
-  border-left: 0;
+  padding-left: 14px;
+  border-left: 2px solid var(--color-border-button-hover);
   background: transparent;
-  color: inherit;
+  color: var(--color-text-secondary);
   font-style: normal;
 }
 
@@ -398,24 +402,25 @@ body {
   font-family: var(--font-mono);
   font-size: var(--code-font-size, 13px);
 }
-/* Inline code chip: muted rounded surface, body weight. Inside a file link
-   the green comes from the anchor rule above. */
+/* Inline code chip: warm tinted surface with subtle hairline edge. */
 .prose-chat :not(pre) > code {
   background: var(--md-inline-code-bg);
-  border-radius: 0.25rem;
-  padding: 0.2rem 0.3rem;
-  font-weight: 400;
+  border: 1px solid var(--md-inline-code-border);
+  border-radius: 5px;
+  padding: 0.1em 0.36em;
+  font-weight: 450;
 }
 .prose-chat a code {
   /* File links read as plain green text — no chip behind them. */
   background: none;
+  border: 0;
   padding: 0;
 }
-/* Code block card: flat bordered card on a muted surface. */
+/* Code block card: two-tone warm editorial surface with crisp framing. */
 .md-codeblock {
-  margin: 1.25em 0;
+  margin: 1.15em 0;
   border: 1px solid var(--md-border);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--md-codeblock-bg);
   overflow: hidden;
 }
@@ -424,9 +429,10 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 5px 14px;
+  padding: 6px 10px 6px 14px;
   border-bottom: 1px solid var(--md-border);
-  font-size: 13px;
+  background: var(--md-codeblock-header-bg);
+  font-size: 12px;
   color: var(--color-text-secondary);
 }
 .md-codeblock-language {
@@ -496,7 +502,7 @@ body {
   margin: 0;
   padding: 12px 44px 12px 16px;
   border: 1px solid var(--md-border);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--md-codeblock-bg);
   overflow-x: auto;
   white-space: pre;
@@ -567,18 +573,16 @@ body {
   font-weight: 600;
 }
 
-/* ---- Tables: full grid via single-side borders + muted zebra rows ----
-   display:block (for horizontal scroll) breaks border-collapse, so each cell
-   draws only right+bottom and the table adds the top+left frame — adjacent
-   borders never double up. */
+/* ---- Tables: clean horizontal rules + warm header, no heavy vertical cage ---- */
 .prose-chat table {
   width: 100%;
-  margin: 1.5em 0;
+  margin: 1.25em 0;
   display: block;
   max-width: 100%;
   overflow-x: auto;
-  border-top: 1px solid var(--md-table-border);
-  border-left: 1px solid var(--md-table-border);
+  border: 1px solid var(--md-table-border);
+  border-radius: 10px;
+  background: var(--color-background-elevated);
 }
 .prose-chat thead,
 .prose-chat tbody,
@@ -587,20 +591,27 @@ body {
   width: 100%;
   table-layout: fixed;
 }
-.prose-chat tbody tr:nth-child(even) {
-  background: var(--md-inline-code-bg);
+.prose-chat thead tr {
+  background: var(--md-codeblock-bg);
 }
-.prose-chat th,
-.prose-chat td {
-  border-right: 1px solid var(--md-table-border);
+.prose-chat tbody tr:not(:last-child) td {
   border-bottom: 1px solid var(--md-table-border);
-  padding: 0.5rem 1rem;
+}
+.prose-chat th {
+  border-bottom: 1px solid var(--md-table-border);
+  padding: 0.55rem 0.9rem;
   text-align: left;
+  font-weight: 600;
+  font-size: 0.92em;
+  color: var(--color-text-secondary);
   word-wrap: break-word;
   overflow-wrap: break-word;
 }
-.prose-chat th {
-  font-weight: 700;
+.prose-chat td {
+  padding: 0.55rem 0.9rem;
+  text-align: left;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
 }
 
 .prose-chat img {

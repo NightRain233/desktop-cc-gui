@@ -109,12 +109,12 @@
   gap: 4px;
   padding: 1px 6px;
   margin: 0 2px;
-  background: var(--color-background-tertiary-default);
-  border: 1px solid var(--color-separator-border);
-  border-radius: 4px;
+  background: var(--color-background-secondary-default);
+  border: 1px solid var(--color-border-button-default);
+  border-radius: 6px;
   font-size: 12px;
-  line-height: 16px;
-  color: var(--color-text-secondary);
+  line-height: 17px;
+  color: var(--color-text-primary);
   user-select: none;
   vertical-align: middle;
 }
@@ -168,18 +168,15 @@ body {
   scrollbar-color: var(--color-border-button-hover) transparent;
 }
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  /* background-tertiary-hover is neutral-300 light / neutral-700 dark — the
-   * exact pair this thumb used to hardcode per theme, so the old `.dark`
-   * overrides below are gone. */
   background-color: var(--color-background-tertiary-hover);
-  border: 2px solid transparent;
+  border: 1.5px solid transparent;
   border-radius: 999px;
   background-clip: padding-box;
 }

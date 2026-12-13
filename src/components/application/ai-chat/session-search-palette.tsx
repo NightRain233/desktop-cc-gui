@@ -143,7 +143,7 @@ function PaletteHeader({
         : "";
   return (
     <>
-      <div className="flex items-center gap-2 border-b border-separator-border px-3">
+      <div className="flex items-center gap-2.5 border-b border-separator-border/80 px-3.5">
         <Search className="size-4 shrink-0 text-foreground-icon-tertiary" aria-hidden />
         <input
           ref={inputRef}
@@ -151,7 +151,7 @@ function PaletteHeader({
           onChange={(e) => onQueryChange(e.target.value)}
           placeholder={t("chat.searchSessions")}
           aria-label={t("chat.searchSessions")}
-          className="palette-search-field h-11 w-full bg-transparent text-body-medium text-text-primary outline-none placeholder:text-text-placeholder"
+          className="palette-search-field h-12 w-full bg-transparent text-body-medium text-text-primary outline-none placeholder:text-text-placeholder"
         />
         {filtersLive && (
           <div className="flex shrink-0 items-center gap-1">
@@ -394,12 +394,12 @@ export function SessionSearchPalette({
       ref={dialogRef}
       aria-label={t("chat.searchSessions")}
       className={cx(
-        "fixed inset-0 z-110 m-0 h-full max-h-none w-full max-w-none items-start justify-center bg-overlay-backdrop px-4 pt-[15vh]",
+        "fixed inset-0 z-110 m-0 h-full max-h-none w-full max-w-none items-start justify-center bg-overlay-backdrop px-4 pt-[14vh] backdrop-blur-[2px]",
         open ? "flex" : "hidden",
       )}
       onCancel={onClose}
     >
-      <div className="w-[560px] max-w-full overflow-hidden rounded-2xl border border-border-button-default bg-background-primary-default shadow-dropdown">
+      <div className="w-[560px] max-w-full overflow-hidden rounded-2xl border border-border-elevated bg-background-elevated shadow-dropdown">
         <PaletteHeader
           inputRef={inputRef}
           query={query}
@@ -426,6 +426,29 @@ export function SessionSearchPalette({
           onJump={jump}
           onJumpContent={jumpContent}
         />
+        <div
+          aria-hidden
+          className="flex items-center gap-4 border-t border-separator-border/70 bg-background-chrome/70 px-3.5 py-2 text-caption-2-regular text-text-tertiary select-none"
+        >
+          <span className="inline-flex items-center gap-1">
+            <kbd className="rounded border border-border-button-default/80 bg-background-elevated px-1 py-0.5 font-mono text-[10px] leading-none text-text-secondary">
+              ↑↓
+            </kbd>
+            <span>{t("commands.paletteNavHint")}</span>
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <kbd className="rounded border border-border-button-default/80 bg-background-elevated px-1 py-0.5 font-mono text-[10px] leading-none text-text-secondary">
+              ↵
+            </kbd>
+            <span>{t("commands.paletteOpenHint")}</span>
+          </span>
+          <span className="ml-auto inline-flex items-center gap-1">
+            <kbd className="rounded border border-border-button-default/80 bg-background-elevated px-1 py-0.5 font-mono text-[10px] leading-none text-text-secondary">
+              Esc
+            </kbd>
+            <span>{t("commands.paletteCloseHint")}</span>
+          </span>
+        </div>
       </div>
     </dialog>
   );
@@ -473,7 +496,7 @@ function PaletteResults({
             onMouseEnter={() => onHover(index)}
             onClick={() => onJump(match)}
             className={cx(
-              "flex w-full cursor-pointer items-center gap-2 rounded-2lg px-2 py-1.5 text-left outline-none transition-colors",
+              "flex w-full cursor-pointer items-center gap-2 rounded-[10px] px-2.5 py-2 text-left outline-none transition-colors duration-100",
               index === active && "bg-dropdown-item-hover-background",
             )}
           >
@@ -488,7 +511,7 @@ function PaletteResults({
               {match.label}
             </span>
             {match.time && (
-              <span className="shrink-0 text-caption-1-medium text-text-tertiary">
+              <span className="shrink-0 text-caption-1-regular tabular-nums text-text-tertiary">
                 {match.time}
               </span>
             )}

@@ -12,7 +12,7 @@ const COLLAPSE_THRESHOLD_PX = 480;
 const COLLAPSED_HEIGHT_PX = 320;
 
 const toggleBtn =
-  "flex size-6 cursor-pointer items-center justify-center rounded-full bg-white/25 text-text-white transition-colors hover:bg-white/40";
+  "flex size-6 cursor-pointer items-center justify-center rounded-full border border-border-bubble-user bg-background-elevated/90 text-foreground-icon-secondary shadow-xs transition-colors hover:bg-background-elevated hover:text-foreground-icon-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring";
 
 /** Long user messages collapse behind a bottom fade with a centered
  *  chevron — a pasted document no longer floods the timeline. The fade

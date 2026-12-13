@@ -245,8 +245,8 @@ export function ComposerEditable({
       }}
       style={manualHeightPx != null ? { height: manualHeightPx } : undefined}
       className={cx(
-        "composer-editable w-full overflow-y-auto bg-transparent px-1.5 py-1 text-body-regular text-text-primary caret-accent-500 outline-none",
-        manualHeightPx == null && "max-h-40 min-h-[52px]",
+        "composer-editable w-full overflow-y-auto bg-transparent px-1 pt-0.5 pb-1 text-body-regular leading-[1.6] text-text-primary caret-text-primary outline-none",
+        manualHeightPx == null && "max-h-40 min-h-[48px]",
       )}
     />
   );

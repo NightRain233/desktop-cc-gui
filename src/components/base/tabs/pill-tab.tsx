@@ -40,23 +40,23 @@ export type PillTabVariant = "blue" | "gray";
 
 const styles = sortCx({
   radius: {
-    blue: "rounded-full",
+    blue: "rounded-[8px]",
     gray: "rounded-2lg",
   },
   thumb: {
-    blue: "bg-pill-tab-blue-selected-background",
+    blue: "bg-pill-tab-blue-selected-background shadow-tab-active ring-1 ring-border-elevated/60",
     gray: "bg-background-tertiary-default",
   },
   hover: {
-    blue: "bg-pill-tab-blue-hover-background",
+    blue: "bg-pill-tab-blue-hover-background/60",
     gray: "bg-background-primary-hover",
   },
   selectedIcon: {
-    blue: "text-accent-500",
+    blue: "text-foreground-icon-primary",
     gray: "text-foreground-icon-primary",
   },
   selectedLabel: {
-    blue: "text-accent-500",
+    blue: "text-text-primary",
     gray: "text-text-primary",
   },
 });

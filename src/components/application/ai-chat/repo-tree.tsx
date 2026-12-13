@@ -177,8 +177,10 @@ function ThreadItem({
         id && onContextMenu ? (event) => onContextMenu(event, id) : undefined
       }
       className={cx(
-        "group flex w-full cursor-pointer items-center gap-2.5 rounded-2lg py-[5px] pr-2 pl-9 transition-colors duration-150 ease",
-        isSelected ? "bg-background-secondary-hover" : "hover:bg-background-secondary-hover",
+        "group flex w-full cursor-pointer items-center gap-2 rounded-[9px] py-[5px] pr-2 pl-9 transition-[background-color,box-shadow,color] duration-150 ease",
+        isSelected
+          ? "bg-background-elevated text-text-primary shadow-card"
+          : "hover:bg-background-secondary-hover/85",
       )}
     >
       {/* The row body is the button; hover actions sit beside it so no
@@ -202,7 +204,12 @@ function ThreadItem({
         {/* Native title tooltip: hover a moment to read the full title when
             the row truncates it (same pattern as the repo row below). */}
         <span
-          className="min-w-0 flex-1 truncate text-body-2-medium text-text-secondary"
+          className={cx(
+            "min-w-0 flex-1 truncate text-body-2-medium transition-colors duration-150",
+            isSelected
+              ? "text-text-primary"
+              : "text-text-secondary group-hover:text-text-primary",
+          )}
           title={label}
         >
           {pinned && (
@@ -219,7 +226,7 @@ function ThreadItem({
         <ThreadHoverActions id={id} pinned={pinned} isDraft={isDraft} onAction={onAction} />
       )}
       {time ? (
-        <span className="inline-flex shrink-0 items-center justify-center rounded-sm bg-background-tertiary-default px-1 py-px text-caption-2-medium whitespace-nowrap text-text-secondary group-hover:hidden">
+        <span className="inline-flex shrink-0 items-center text-caption-2-regular tabular-nums whitespace-nowrap text-text-tertiary group-hover:hidden">
           {time}
         </span>
       ) : null}
@@ -304,7 +311,7 @@ function RepoHeaderRow({
   return (
     <div
       onContextMenu={onContextMenu}
-      className="group flex w-full cursor-pointer items-center gap-2 rounded-2lg p-2 transition-colors duration-150 ease hover:bg-background-secondary-hover"
+      className="group flex w-full cursor-pointer items-center gap-2 rounded-[9px] px-2 py-[7px] transition-colors duration-150 ease hover:bg-background-secondary-hover/85"
     >
       <button
         type="button"
@@ -369,7 +376,7 @@ function RepoHeaderRow({
         <span
           title={repo.originalLabel}
           className={cx(
-            "truncate text-body-2-medium whitespace-nowrap text-text-secondary",
+            "truncate text-body-2-medium whitespace-nowrap text-text-primary",
             running && "ml-1.5",
           )}
         >
@@ -423,7 +430,7 @@ function RepoHeaderRow({
       )}
       <span
         className={cx(
-          "text-caption-2-medium text-text-tertiary",
+          "text-caption-2-regular tabular-nums text-text-tertiary",
           hasHoverActions ? "group-hover:hidden" : "ml-auto",
         )}
       >
@@ -466,8 +473,10 @@ function WorktreeChildRow({
     <div
       onContextMenu={onContextMenu}
       className={cx(
-        "group flex w-full cursor-pointer items-center gap-1 rounded-2lg py-[5px] pr-2 pl-4 transition-colors duration-150 ease",
-        active ? "bg-background-secondary-hover" : "hover:bg-background-secondary-hover",
+        "group flex w-full cursor-pointer items-center gap-1 rounded-[9px] py-[5px] pr-2 pl-4 transition-[background-color,box-shadow] duration-150 ease",
+        active
+          ? "bg-background-elevated shadow-card"
+          : "hover:bg-background-secondary-hover/85",
       )}
     >
       <button

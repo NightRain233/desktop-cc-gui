@@ -145,11 +145,11 @@ export function SessionTab({
         onShowMenu(tab, { x: e.clientX, y: e.clientY });
       }}
       className={cx(
-        "group relative flex h-7 max-w-48 shrink-0 cursor-default items-center gap-1.5 rounded-lg px-2.5 text-body-medium transition-colors",
+        "group relative flex h-[30px] max-w-48 shrink-0 cursor-default items-center gap-1.5 rounded-[9px] px-2.5 text-body-2-medium transition-[background-color,color,box-shadow] duration-150",
         dragged && "opacity-50",
         isActive
-          ? "bg-background-secondary-default text-text-primary"
-          : "text-text-tertiary hover:bg-background-secondary-hover hover:text-text-secondary",
+          ? "bg-background-elevated text-text-primary shadow-tab-active ring-1 ring-border-elevated/70"
+          : "text-text-secondary hover:bg-background-secondary-hover/80 hover:text-text-primary",
       )}
     >
       <div
@@ -200,10 +200,10 @@ export function SessionTab({
           onClose(tab.key);
         }}
         className={cx(
-          "flex h-4 w-4 shrink-0 items-center justify-center rounded text-foreground-icon-tertiary hover:bg-background-tertiary-hover hover:text-foreground-icon-primary",
+          "flex h-4 w-4 shrink-0 items-center justify-center rounded-md text-foreground-icon-tertiary transition-colors duration-150 hover:bg-background-tertiary-hover hover:text-foreground-icon-primary",
           // Keyboard users must see the button when it has focus, not
           // only on pointer hover.
-          isActive ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
+          isActive ? "opacity-75 hover:opacity-100" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
         )}
       >
         <X className="h-3.5 w-3.5" />

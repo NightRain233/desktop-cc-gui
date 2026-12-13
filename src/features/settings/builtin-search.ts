@@ -1,4 +1,5 @@
 import { IS_WINDOWS, isWeb } from "@/lib/platform";
+import { CLI_DISPLAY_NAMES } from "@/components/foundations/icons/engine-brands";
 import { shortcutActions } from "@/features/shortcuts/actions";
 import { BETA_FEATURES } from "./beta-features";
 import { ENGINE_IDS, type EngineId } from "./providers";
@@ -35,6 +36,13 @@ const generalEntries: SettingsSearchEntry[] = [
     anchor: "theme",
     labelKey: "settings.theme",
     sectionKey: "settings.appearance",
+  },
+  {
+    page: "general",
+    anchor: "themePreset",
+    labelKey: "settings.themePreset",
+    sectionKey: "settings.appearance",
+    keywords: ["paper", "geek", "暖纸", "极客", "风格"],
   },
   // 标题栏样式只在 Windows 渲染（`IS_WINDOWS`）；其他平台不索引，避免搜索结果
   // 命中一个当前平台根本没渲染的行。
@@ -215,30 +223,6 @@ const generalEntries: SettingsSearchEntry[] = [
   },
 ];
 
-/** 桌面宠物 (`PetSection.tsx`): row labels are 显示桌面宠物 / 角色 / 宠物大小;
- *  the page title is itself 桌面宠物, so the page-title lane finds the name a
- *  user remembers, and the `pet` aliases cover English searches. */
-const petEntries: SettingsSearchEntry[] = [
-  {
-    page: "pet",
-    anchor: "petEnabled",
-    labelKey: "settings.petEnabled",
-    keywords: ["pet", "spritesheet"],
-  },
-  {
-    page: "pet",
-    anchor: "petCharacter",
-    labelKey: "settings.petCharacter",
-    keywords: ["pet"],
-  },
-  {
-    page: "pet",
-    anchor: "petScale",
-    labelKey: "settings.petScale",
-    keywords: ["pet"],
-  },
-];
-
 /** 快捷键 (`ShortcutsSection.tsx`): one row per action in the metadata table,
  *  breadcrumbed by its group (会话 / 应用 / 面板 …). The page's own filter box
  *  is unrelated — it narrows the page, not the searched index. */
@@ -249,123 +233,113 @@ const shortcutEntries: SettingsSearchEntry[] = shortcutActions.map((action) => (
   sectionKey: `shortcuts.groups.${action.category}`,
 }));
 
-/** 内测功能 (`BetaFeaturesSection.tsx`): one switch per entry, mapped from the
- *  catalog the page renders. No card heading on that page — the page name
- *  alone already names it. */
-const betaFeatureEntries: SettingsSearchEntry[] = BETA_FEATURES.map(
-  (feature) => ({
-    page: "betaFeatures",
-    anchor: feature.id,
-    labelKey: feature.labelKey,
-  }),
-);
-
-/** Web 访问 (`WebAccessSection.tsx`): the two panes plus the cards that live in
- *  公网访问, which only render while that pane is open — they carry the pane
- *  tab as their activator, so a hit opens the pane first. */
-const webAccessEntries: SettingsSearchEntry[] = [
-  { page: "webAccess", anchor: "webLanTab", labelKey: "settings.webLan" },
-  { page: "webAccess", anchor: "webWanTab", labelKey: "settings.webWan" },
+/** 网络与远程 (`NetworkSection.tsx`): 远程访问（默认页签）+ 网络代理。 */
+const networkEntries: SettingsSearchEntry[] = [
   {
-    page: "webAccess",
+    page: "network",
+    anchor: "networkWebAccessTab",
+    labelKey: "settings.webAccess",
+    activatorAnchor: "networkWebAccessTab",
+  },
+  {
+    page: "network",
+    anchor: "networkProxyTab",
+    labelKey: "settings.proxy",
+    activatorAnchor: "networkProxyTab",
+    keywords: ["proxy", "http", "socks", "代理"],
+  },
+  { page: "network", anchor: "webLanTab", labelKey: "settings.webLan", sectionKey: "settings.webAccess" },
+  { page: "network", anchor: "webWanTab", labelKey: "settings.webWan", sectionKey: "settings.webAccess" },
+  {
+    page: "network",
     anchor: "webAuth",
     labelKey: "settings.webAuth",
+    sectionKey: "settings.webAccess",
     activatorAnchor: "webWanTab",
   },
   {
-    page: "webAccess",
+    page: "network",
     anchor: "webDevices",
     labelKey: "settings.webDevices",
+    sectionKey: "settings.webAccess",
     activatorAnchor: "webWanTab",
   },
   {
-    page: "webAccess",
+    page: "network",
     anchor: "webRelay",
     labelKey: "settings.webRelay",
+    sectionKey: "settings.webAccess",
     activatorAnchor: "webWanTab",
   },
   {
-    page: "webAccess",
+    page: "network",
     anchor: "webRelayDeploy",
     labelKey: "settings.webRelayDeploy",
+    sectionKey: "settings.webAccess",
     activatorAnchor: "webWanTab",
+  },
+  {
+    page: "network",
+    anchor: "proxyEnabled",
+    labelKey: "settings.proxyEnabled",
+    sectionKey: "settings.proxy",
+    activatorAnchor: "networkProxyTab",
+  },
+  {
+    page: "network",
+    anchor: "proxyAddress",
+    labelKey: "settings.proxyAddress",
+    sectionKey: "settings.proxy",
+    activatorAnchor: "networkProxyTab",
   },
 ];
 
-/**
- * CLI 管理 pages: the same handful of rows on all 11 engine pages (引擎名 is
- * the group heading, so a hit reads 「Claude › 官方配置」 and the user picks
- * their engine — the rail already lists enabled engines first). The row set
- * follows each page's own composition:
- *   - dsh has no 官方配置 row (no native config file) and keeps its bin picker
- *     inside 本地主机, behind the collapsed 连接设置 card;
- *   - codex has one path row (配置目录) instead of a bin override;
- *   - pi/omp add 订阅授权 / API Key / 自定义供应商, whose rows are user data
- *     and whose headings are the searchable setting.
- */
-function cliPageEntries(engine: EngineId): SettingsSearchEntry[] {
-  const rows: {
-    anchor: string;
-    labelKey: string;
-    activatorAnchor?: string;
-  }[] = [];
-  if (engine !== "dsh") {
-    rows.push({ anchor: "cliOfficial", labelKey: "settings.cliOfficial" });
-  }
-  if (engine === "codex") {
-    rows.push({ anchor: "cliHomePath", labelKey: "settings.cliCustomHome" });
-  } else if (engine !== "dsh") {
-    rows.push({ anchor: "cliBinPath", labelKey: "settings.cliCustomPath" });
-  }
-  rows.push({ anchor: "cliCustomModels", labelKey: "settings.cliCustomModels" });
-  if (engine === "dsh") {
-    rows.push({ anchor: "dshHost", labelKey: "settings.dshLocalHost" });
-    rows.push({
-      anchor: "dshConnection",
-      labelKey: "settings.dshConnectionSettings",
-    });
-    for (const anchor of ["dshCustomPath", "dshHostAddress", "dshAutoStart"] as const) {
-      rows.push({
-        anchor,
-        labelKey: `settings.${anchor}`,
-        activatorAnchor: "dshConnection",
-      });
-    }
-  }
-  if (engine === "pi" || engine === "omp") {
-    rows.push({ anchor: "piAuthOauth", labelKey: "settings.piAuthOauthTitle" });
-    rows.push({ anchor: "piAuthApiKey", labelKey: "settings.piAuthApiKeyTitle" });
-    rows.push({ anchor: "piAuthCustom", labelKey: "settings.piAuthCustomTitle" });
-  }
-  if (engine === "codebuddy") {
-    rows.push({ anchor: "codebuddyAuth", labelKey: "settings.codebuddyAccountTitle" });
-  }
-  rows.push({ anchor: "cliChannels", labelKey: "settings.cliChannels" });
-  return rows.map((row) => ({ page: `cli:${engine}`, ...row }));
+/** 模型与 CLI (`CliHubSection.tsx`): one searchable entry per engine chip so
+ *  typing any engine name or CLI keyword jumps straight to that engine. */
+function cliHubEntry(engine: EngineId): SettingsSearchEntry {
+  return {
+    page: "cli",
+    anchor: `cliTab:${engine}`,
+    labelText: CLI_DISPLAY_NAMES[engine],
+    sectionKey: "settings.modelsAndCli",
+    activatorAnchor: `cliTab:${engine}`,
+    keywords: [engine, "cli", "model", "provider", "channel", "模型", "渠道", "供应商", "引擎"],
+  };
 }
 
-/** 智能体 (`BotsPane.tsx`): its two pane tabs (自定义 / 内置目录); the tab
- *  itself is the searchable target (the pane content is the user's bots), so a
- *  hit selects that tab. 提示词 (`PromptsPane.tsx`) indexes nothing — its list
- *  is the user's own prompts, so the page is reachable by title alone. */
+/** 智能体与提示词 (`AgentsPromptsSection.tsx`): 智能体 + 提示词双页签。 */
 const agentsEntries: SettingsSearchEntry[] = [
+  {
+    page: "agents",
+    anchor: "agentsTab",
+    labelKey: "settings.agents",
+    activatorAnchor: "agentsTab",
+  },
+  {
+    page: "agents",
+    anchor: "promptsTab",
+    labelKey: "settings.prompts",
+    activatorAnchor: "promptsTab",
+    keywords: ["prompt", "template", "提示词"],
+  },
   {
     page: "agents",
     anchor: "custom",
     labelKey: "settings.agentTabCustom",
+    sectionKey: "settings.agents",
     activatorAnchor: "custom",
   },
   {
     page: "agents",
     anchor: "builtIn",
     labelKey: "settings.agentTabBuiltIn",
+    sectionKey: "settings.agents",
     activatorAnchor: "builtIn",
   },
 ];
 
 /** 能力扩展 → Skills (`SkillsSection.tsx`): its three panes (我的 Skills / 发现
- *  / 使用情况), same shape as 智能体与提示词 — the tab is the setting, the
- *  content is data. */
+ *  / 使用情况). */
 const skillsEntries: SettingsSearchEntry[] = (
   ["installed", "discover", "usage"] as const
 ).map((tab) => ({
@@ -375,19 +349,33 @@ const skillsEntries: SettingsSearchEntry[] = (
   activatorAnchor: tab,
 }));
 
-/** 工作区与数据 → 工作区 (`WorkspacesSection.tsx`): its three sections (分组 /
- *  项目 / 已授权目录); their rows are the user's own workspaces. 项目 and
- *  已授权目录 only render once there is something to show — a hit then still
- *  opens the page, it just has nothing to flash. 已授权目录 is native-only:
- *  the web bridge never routes `grant_root` (`GrantedRootsCard` skips the
- *  section), so indexing it there would point at a row that cannot exist. */
+/** 工作区与数据 (`WorkspaceDataSection.tsx`): 工作区 + 归档会话双页签。 */
 const workspaceEntries: SettingsSearchEntry[] = [
+  {
+    page: "workspaces",
+    anchor: "workspacesTab",
+    labelKey: "settings.workspaces",
+    activatorAnchor: "workspacesTab",
+  },
+  {
+    page: "workspaces",
+    anchor: "archivedSessionsTab",
+    labelKey: "settings.archivedSessions",
+    activatorAnchor: "archivedSessionsTab",
+    keywords: ["archive", "archived", "归档"],
+  },
   {
     page: "workspaces",
     anchor: "workspaceGroups",
     labelKey: "settings.workspaceGroups",
+    sectionKey: "settings.workspaces",
   },
-  { page: "workspaces", anchor: "projects", labelKey: "settings.projects" },
+  {
+    page: "workspaces",
+    anchor: "projects",
+    labelKey: "settings.projects",
+    sectionKey: "settings.workspaces",
+  },
   ...(isWeb
     ? []
     : [
@@ -395,53 +383,81 @@ const workspaceEntries: SettingsSearchEntry[] = [
           page: "workspaces",
           anchor: "grantedRoots",
           labelKey: "settings.grantedRoots",
+          sectionKey: "settings.workspaces",
         } satisfies SettingsSearchEntry,
       ]),
 ];
 
-export const builtinSearchEntries: SettingsSearchEntry[] = [
-  ...generalEntries,
-
-  // 桌面宠物（其他）
-  ...petEntries,
-
-  // 网络代理
+/** 关于与高级 (`AboutAdvancedSection.tsx`): 关于与更新 / 内测功能 / 性能诊断。 */
+const aboutEntries: SettingsSearchEntry[] = [
   {
-    page: "proxy",
-    anchor: "proxyEnabled",
-    labelKey: "settings.proxyEnabled",
-    sectionKey: "settings.proxy",
+    page: "about",
+    anchor: "aboutOverviewTab",
+    labelKey: "settings.aboutAndUpdates",
+    activatorAnchor: "aboutOverviewTab",
   },
   {
-    page: "proxy",
-    anchor: "proxyAddress",
-    labelKey: "settings.proxyAddress",
-    sectionKey: "settings.proxy",
+    page: "about",
+    anchor: "aboutBetaTab",
+    labelKey: "settings.betaFeatures",
+    activatorAnchor: "aboutBetaTab",
+    keywords: ["beta", "experimental", "内测", "实验"],
   },
-
-  ...shortcutEntries,
-
-  // 检查更新：品牌行没有译文（labelText），检查动作行与页标题同名，不再重复
-  // 一层面包屑。
-  { page: "update", anchor: "appVersion", labelText: "CC GUI" },
   {
-    page: "update",
+    page: "about",
+    anchor: "aboutDiagnosticsTab",
+    labelKey: "diagnostics.title",
+    activatorAnchor: "aboutDiagnosticsTab",
+    keywords: ["performance", "diagnostics", "性能", "诊断"],
+  },
+  { page: "about", anchor: "appVersion", labelText: "CC GUI", sectionKey: "settings.aboutAndUpdates" },
+  {
+    page: "about",
     anchor: "checkUpdates",
     labelKey: "settings.checkUpdates",
-    keywords: ["update", "version"],
+    sectionKey: "settings.aboutAndUpdates",
+    keywords: ["update", "version", "更新", "版本"],
   },
+  ...(isWeb
+    ? []
+    : [
+        {
+          page: "about",
+          anchor: "analytics",
+          labelKey: "settings.analyticsTitle",
+          sectionKey: "settings.aboutAndUpdates",
+          keywords: ["analytics", "telemetry", "统计"],
+        } satisfies SettingsSearchEntry,
+      ]),
+  ...BETA_FEATURES.map(
+    (feature) =>
+      ({
+        page: "about",
+        anchor: feature.id,
+        labelKey: feature.labelKey,
+        sectionKey: "settings.betaFeatures",
+        activatorAnchor: "aboutBetaTab",
+      }) satisfies SettingsSearchEntry,
+  ),
+  {
+    page: "about",
+    anchor: "renderScan",
+    labelKey: "diagnostics.renderPanelTitle",
+    sectionKey: "diagnostics.title",
+    activatorAnchor: "aboutDiagnosticsTab",
+    keywords: ["react-scan"],
+  },
+];
 
-  ...betaFeatureEntries,
-
-  ...webAccessEntries,
-
-  ...ENGINE_IDS.flatMap(cliPageEntries),
-
-  ...agentsEntries,
-
-  ...skillsEntries,
-
+export const builtinSearchEntries: SettingsSearchEntry[] = [
+  ...generalEntries,
+  ...shortcutEntries,
   ...workspaceEntries,
+  ...ENGINE_IDS.map(cliHubEntry),
+  ...agentsEntries,
+  ...skillsEntries,
+  ...networkEntries,
+  ...aboutEntries,
 
   // 插件翻译（PluginTranslationSection.tsx）：插件中心「翻译」用的引擎与模型。
   {
@@ -457,13 +473,5 @@ export const builtinSearchEntries: SettingsSearchEntry[] = [
     labelKey: "settings.translationModel",
     sectionKey: "settings.pluginTranslation",
     keywords: ["translate", "translation", "翻译", "model"],
-  },
-
-  // 性能诊断：这个开关是页面上唯一的设置行（打开诊断弹窗那一块是动作入口）。
-  {
-    page: "diagnostics",
-    anchor: "renderScan",
-    labelKey: "diagnostics.renderPanelTitle",
-    keywords: ["react-scan"],
   },
 ];

@@ -46,8 +46,8 @@ function Chip({ chip }: { chip: TaskListChip }) {
     // Quiet at rest so a row of chips does not out-shout the step text,
     // then the border and surface firm up together under the cursor so the
     // chip reads as something you can act on.
-    "border-border-button-default/50 bg-background-secondary-default",
-    "transition-colors duration-150 ease hover:border-border-button-hover hover:bg-background-tertiary-default",
+    "border-border-button-default/80 bg-background-elevated shadow-2xs",
+    "transition-colors duration-150 ease hover:border-border-button-hover hover:bg-background-primary-hover",
     chip.icon ? "pl-1" : "pl-1.5",
     // Only a selectable chip is focusable; it gets the host's focus ring so
     // keyboard users see the same affordance the pointer gets on hover.

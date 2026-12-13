@@ -301,12 +301,12 @@ export function WorkspaceSection({
   };
 
   return (
-    <div className="flex w-full flex-col gap-2.5">
+    <div className="flex w-full flex-col gap-1.5">
       <div
         {...{ [WORKSPACE_DROP_TARGET_ATTR]: "" }}
-        className="flex w-full items-center justify-between rounded-2lg transition-colors duration-150 data-[drop-hover=true]:bg-background-secondary-hover data-[drop-hover=true]:ring-1 data-[drop-hover=true]:ring-border-button-active"
+        className="flex w-full items-center justify-between rounded-[9px] px-2 py-0.5 transition-colors duration-150 data-[drop-hover=true]:bg-background-secondary-hover data-[drop-hover=true]:ring-1 data-[drop-hover=true]:ring-border-button-active"
       >
-        <span className="text-body-2-medium text-text-secondary">
+        <span className="text-caption-1-medium tracking-[0.02em] text-text-tertiary">
           {t("chat.workspaces")}
         </span>
         {!isWeb && (
@@ -315,9 +315,9 @@ export function WorkspaceSection({
             aria-label={t("chat.addWorkspace")}
             title={t("chat.addWorkspaceHint")}
             onClick={onAddWorkspace}
-            className="flex size-7 cursor-pointer items-center justify-center rounded-full text-foreground-icon-secondary transition-colors duration-150 hover:bg-background-tertiary-hover/55 hover:text-foreground-icon-primary"
+            className="flex size-6 cursor-pointer items-center justify-center rounded-md text-foreground-icon-tertiary transition-colors duration-150 hover:bg-background-secondary-hover hover:text-foreground-icon-primary"
           >
-            <FolderPlus className="size-4" aria-hidden />
+            <FolderPlus className="size-3.5" aria-hidden />
           </button>
         )}
       </div>

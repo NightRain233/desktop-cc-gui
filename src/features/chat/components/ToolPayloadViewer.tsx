@@ -62,7 +62,7 @@ function BoundedPre({
     <>
       <pre className={className}>{visibleText}</pre>
       {preview.truncated && !showFull ? (
-        <div className="flex items-center justify-between border-t border-border-secondary/60 bg-background-secondary-default/40 px-3 py-1.5 text-[11px] text-text-tertiary">
+        <div className="flex items-center justify-between border-t border-separator-border bg-background-secondary-default/40 px-3 py-1.5 text-[11px] text-text-tertiary">
           <span>
             {t("chat.toolPayloadTruncated", {
               shown: preview.text.length.toLocaleString(i18n.language),
@@ -224,7 +224,7 @@ export const FileDiffViewer = memo(function FileDiffViewer({
               );
             })}
             {!showAllDiff && diffLines.length > TOOL_DIFF_PREVIEW_LINES ? (
-              <div className="flex items-center justify-between border-t border-border-secondary/60 bg-background-secondary-default/40 px-3 py-1.5 text-[11px] text-text-tertiary">
+              <div className="flex items-center justify-between border-t border-separator-border bg-background-secondary-default/40 px-3 py-1.5 text-[11px] text-text-tertiary">
                 <span>
                   {t("chat.toolDiffTruncated", {
                     shown: TOOL_DIFF_PREVIEW_LINES,

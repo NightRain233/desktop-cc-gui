@@ -79,7 +79,7 @@ export function ChatPanelHeader({
             // Width is mutated imperatively during panel drags.
             !dragging &&
               "transition-[width] duration-200 ease-out motion-reduce:transition-none",
-            !panelCollapsed && "border-l border-separator-border",
+            !panelCollapsed && "border-l border-separator-border/75",
           )}
           style={{ width: panelCollapsed ? 0 : panelWidth }}
         >
@@ -87,7 +87,7 @@ export function ChatPanelHeader({
             className="flex h-full shrink-0 items-center gap-2 px-3"
             style={{ width: panelWidth }}
           >
-            <PillTabList>
+            <PillTabList className="rounded-[10px] bg-background-secondary-default/80 p-0.5">
               {panelTabs.map((tab) => {
                 // Plugin pills are icon-only: their labels are plugin-supplied
                 // and the strip is tight. `title` carries the label for hover

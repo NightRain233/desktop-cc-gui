@@ -15,7 +15,7 @@ const MENU_POPOVER_MOTION = [
 
 export const MENU_POPOVER_SURFACE = [
   "max-w-[calc(100vw-32px)] overflow-y-auto",
-  "rounded-2xl border border-border-button-default bg-background-primary-default p-2.5 shadow-dropdown",
+  "rounded-2xl border border-border-button-default bg-background-elevated p-2.5 shadow-dropdown",
   MENU_POPOVER_MOTION,
   "data-[placement=bottom]:origin-top-left data-[placement=top]:origin-bottom-left",
   "data-[placement=left]:origin-right data-[placement=right]:origin-left",
@@ -42,7 +42,7 @@ export function menuPopoverSurface({
 }): string {
   return [
     `${width} max-w-[calc(100vw-32px)] ${origin}`,
-    `${radius} border border-border-button-default bg-background-primary-default ${padding} shadow-dropdown`,
+    `${radius} border border-border-button-default bg-background-elevated ${padding} shadow-dropdown`,
     MENU_POPOVER_MOTION,
   ].join(" ");
 }

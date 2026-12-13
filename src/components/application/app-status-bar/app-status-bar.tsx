@@ -102,7 +102,7 @@ export function AppStatusBar() {
 
   return (
     <div
-      className="flex h-7 shrink-0 items-center justify-end border-t border-separator-border bg-background-primary-default px-3 text-caption-1-medium text-text-tertiary select-none max-md:hidden"
+      className="flex h-6 shrink-0 items-center justify-end border-t border-separator-border/40 bg-background-primary-default px-3 text-caption-2-medium text-text-tertiary select-none max-md:hidden"
     >
       {startItems.length > 0 && (
         <div className="me-auto flex min-w-0 items-center gap-3">
@@ -120,7 +120,12 @@ export function AppStatusBar() {
           })}
         </div>
       )}
-      <div className="flex min-w-0 items-center gap-3">
+      <div
+        className={cx(
+          "flex min-w-0 items-center gap-2.5 transition-opacity duration-200",
+          !syncing && "opacity-75 hover:opacity-100 focus-within:opacity-100",
+        )}
+      >
         <button
           type="button"
           onClick={() => setShowDiagnostics(true)}

@@ -47,7 +47,7 @@ export function ComposerToolbar({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="flex items-center gap-2 select-none">
+    <div className="flex items-center gap-1.5 select-none">
       {addMenu}
 
       {cliMenu}
@@ -63,9 +63,9 @@ export function ComposerToolbar({
           type="button"
           aria-label={t("chat.stop")}
           onClick={() => onStop?.()}
-          className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-button-primary p-2 transition-opacity duration-200 ease"
+          className="button-press-motion flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-composer-send-bg text-composer-send-fg transition-colors duration-150 ease hover:bg-composer-send-hover outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring focus-visible:ring-offset-1"
         >
-          <CircleStop className="size-5 text-text-white" aria-hidden />
+          <CircleStop className="size-4" aria-hidden />
         </button>
       ) : disabledReason ? (
         // 前置条件未满足（无会话/无工作区）：保持可 hover、可聚焦，把原因
@@ -86,14 +86,16 @@ export function ComposerToolbar({
                 onSend();
               }}
               className={cx(
-                "flex size-9 shrink-0 items-center justify-center rounded-full bg-button-primary p-2 text-text-white disabled:text-button-primary-disabled-foreground aria-disabled:text-button-primary-disabled-foreground transition-opacity duration-200 ease",
+                "button-press-motion flex size-8 shrink-0 items-center justify-center rounded-full transition-colors duration-150 ease",
                 // 键盘可达正是这条分支的意义（原生 disabled 收不到 focus），
                 // 所以焦点环必须显式给上。
-                "outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring",
-                disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
+                "outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring focus-visible:ring-offset-1",
+                disabled
+                  ? "cursor-not-allowed bg-composer-send-disabled-bg text-composer-send-disabled-fg"
+                  : "cursor-pointer bg-composer-send-bg text-composer-send-fg hover:bg-composer-send-hover",
               )}
             >
-              <ArrowUp className="size-5" aria-hidden />
+              <ArrowUp className="size-4" strokeWidth={2.25} aria-hidden />
             </button>
           </Focusable>
           <TooltipContent>{disabledReason}</TooltipContent>
@@ -105,13 +107,13 @@ export function ComposerToolbar({
           disabled={disabled}
           onClick={onSend}
           className={cx(
-            "flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-button-primary p-2 text-text-white disabled:text-button-primary-disabled-foreground aria-disabled:text-button-primary-disabled-foreground transition-opacity duration-200 ease",
-            // 与上面那条禁用分支统一到 opacity-50（§3：禁用态 50~60）：同一个
-            // 发送键不该因为「有没有解释」而在两种灰之间跳。
-            disabled && "cursor-not-allowed opacity-50",
+            "button-press-motion flex size-8 shrink-0 items-center justify-center rounded-full transition-colors duration-150 ease outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring focus-visible:ring-offset-1",
+            disabled
+              ? "cursor-not-allowed bg-composer-send-disabled-bg text-composer-send-disabled-fg"
+              : "cursor-pointer bg-composer-send-bg text-composer-send-fg hover:bg-composer-send-hover",
           )}
         >
-          <ArrowUp className="size-5" aria-hidden />
+          <ArrowUp className="size-4" strokeWidth={2.25} aria-hidden />
         </button>
       )}
     </div>

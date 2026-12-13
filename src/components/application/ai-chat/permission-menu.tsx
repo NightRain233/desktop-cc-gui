@@ -45,7 +45,7 @@ export interface ComposerPermissionOption {
  * fix as Select and Dropdown. */
 const PERMISSION_POPOVER = cx(
   "w-[323px] max-w-[calc(100vw-32px)]",
-  "rounded-[20px] border border-border-button-default bg-background-primary-default p-1.5 shadow-dropdown",
+  "rounded-2xl border border-border-button-default bg-background-elevated p-1.5 shadow-dropdown",
   "transition duration-150 ease-out",
   "data-[entering]:opacity-0 data-[entering]:scale-95 data-[entering]:blur-[2px]",
   "data-[exiting]:opacity-0 data-[exiting]:scale-95 data-[exiting]:blur-[2px]",
@@ -106,7 +106,7 @@ export function PermissionMenu({
         aria-label={t("chat.permissionLabel", { label: t(`chat.${current.labelKey}`) })}
         className={({ isHovered, isPressed, isFocusVisible }) =>
           cx(
-            "flex h-[30px] shrink-0 cursor-pointer items-center gap-1 rounded-full py-[5px] pr-2.5 pl-2 outline-none transition-colors duration-150 ease",
+            "flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 outline-none transition-colors duration-150 ease",
             // Same surface as the model picker's hover: a step lighter than the
             // card in dark rather than darker.
             (isHovered || isPressed || isOpen) && "bg-background-primary-hover",
@@ -124,7 +124,7 @@ export function PermissionMenu({
         />
         {/* Icon-only below md (aria-label on the trigger carries the mode);
             keeps the composer toolbar within narrow widths. */}
-        <span className="text-body-medium whitespace-nowrap text-text-secondary max-md:hidden">
+        <span className="text-body-2-medium whitespace-nowrap text-text-secondary max-md:hidden">
           {t(`chat.${current.labelKey}`)}
         </span>
       </AriaButton>

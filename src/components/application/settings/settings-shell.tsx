@@ -92,7 +92,7 @@ type IconComponent = ComponentType<{
 /** One rail row recipe: back row, nav item and sortable row render from it,
  *  so icon and label columns stay aligned (the collapsible heading copies the
  *  same metrics). */
-const RAIL_ROW = "flex items-center gap-1.5 rounded-lg p-1.5 text-left";
+const RAIL_ROW = "flex items-center gap-2 rounded-[9px] px-2 py-1.5 text-left";
 
 /** Reading column shared by the content title row and every page body:
  *  centered in the pane so wide windows keep rows compact (label left,
@@ -106,7 +106,7 @@ const CONTENT_COLUMN = "mx-auto w-full max-w-[720px]";
 const WIDE_CONTENT_COLUMN = "mx-auto w-full max-w-[880px]";
 
 /** Pages that read wider than the default column. */
-const WIDE_PAGES: Record<string, true> = { webAccess: true };
+const WIDE_PAGES: Record<string, true> = { webAccess: true, network: true };
 
 /** Search-hit reveal: how long the target row keeps its ring once it is on
  *  screen, and how long the shell waits for a page to paint it — 通用 only
@@ -210,10 +210,10 @@ function NavButton({
       className={cx(
         RAIL_ROW,
         "w-auto shrink-0 cursor-pointer md:w-full",
-        "outline-none transition-colors duration-150 ease focus-visible:ring-2 focus-visible:ring-border-focus-ring",
+        "outline-none transition-[background-color,box-shadow,color] duration-150 ease focus-visible:ring-2 focus-visible:ring-border-focus-ring",
         selected
-          ? "bg-background-secondary-hover"
-          : "hover:bg-background-secondary-hover/60",
+          ? "bg-background-elevated shadow-card"
+          : "hover:bg-background-secondary-hover/80",
       )}
     >
       <span
@@ -315,10 +315,10 @@ function SortableNavItems({
           <div
             className={cx(
               RAIL_ROW,
-              "w-full transition-colors duration-150 ease",
+              "w-full transition-[background-color,box-shadow] duration-150 ease",
               selected
-                ? "bg-background-secondary-hover"
-                : "hover:bg-background-secondary-hover/60",
+                ? "bg-background-elevated shadow-card"
+                : "hover:bg-background-secondary-hover/80",
             )}
           >
             <button
@@ -516,7 +516,7 @@ function SettingsRail({
   return (
     <nav
       aria-label={ariaLabel}
-      className="flex w-full shrink-0 flex-row gap-5 overflow-x-auto border-b border-separator-border bg-background-secondary-default p-2.5 md:w-[300px] md:flex-col md:gap-5 md:overflow-x-visible md:border-r md:border-b-0"
+      className="flex w-full shrink-0 flex-row gap-5 overflow-x-auto border-b border-separator-border/75 bg-background-secondary-default p-2.5 md:w-[288px] md:flex-col md:gap-5 md:overflow-x-visible md:border-r md:border-b-0"
     >
       {/* Window drag strip reaching the overlay titlebar (same recipe as
           SidebarDragStrip): clears the floating macOS traffic lights so
@@ -578,7 +578,7 @@ function SettingsRail({
              border without fighting hover/focus ring colors). The fill
              needs `!` — the shell's own bg utility is emitted later in
              the stylesheet and would win otherwise. */
-          fieldClassName="bg-background-primary-default! shadow-[inset_0_0_0_1px_var(--color-separator-border)]"
+          fieldClassName="bg-background-elevated! shadow-[inset_0_0_0_1px_var(--color-border-elevated)]"
         />
       </div>
 
@@ -588,7 +588,7 @@ function SettingsRail({
           children of the horizontal-scrolling nav (unchanged recipe). */}
       <div className="contents md:relative md:min-h-0 md:flex-1">
         <div
-          className="scrollbar-none contents md:flex md:h-full md:w-full md:flex-col md:gap-5 md:overflow-y-auto"
+          className="scrollbar-none contents md:flex md:h-full md:w-full md:flex-col md:gap-4 md:overflow-y-auto"
           onScroll={(e) => onRailScrolled(e.currentTarget.scrollTop > 0)}
         >
           {searching && visibleGroups.length === 0 && resultGroups.length === 0 ? (
@@ -743,7 +743,7 @@ function SettingsContent({
     };
   }, [anchorRequest]);
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background-primary-default">
       {/* The title row doubles as a window drag region ("deep": blank spots
           drag, Tauri toggles maximize on double-click, buttons stay
           clickable). Title and page body share the page's column (same px,

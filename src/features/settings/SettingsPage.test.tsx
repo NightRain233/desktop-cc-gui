@@ -4,11 +4,6 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EngineInfo, PluginInfo } from "@/lib/ipc";
 
-// The settings page never probes IPC for the rail itself (engine states come
-// from the chat store); the proxy resolves any other method to null so section
-// module imports and the stub page stay inert. Methods a rendered section
-// actually consumes are called out: `pluginReadArtwork` so the plugin
-// rail-icon fallback can be asserted.
 const { pluginReadArtwork } = vi.hoisted(() => ({
   pluginReadArtwork: vi.fn(
     async (_id: string, _path: string): Promise<string> =>
@@ -29,17 +24,15 @@ import { settingsRegistry } from "@ccgui/plugin-sdk";
 import i18n from "@/lib/i18n";
 import { useChatStore } from "@/features/chat/store";
 import { usePluginsStore } from "@/features/plugins/manager/usePlugins";
-import SettingsPage from "./SettingsPage";
+import { readCliNavOrder } from "@/lib/cli-nav-order";
+import SettingsPage, { resolveSettingsPage } from "./SettingsPage";
 
-// React 18's act() requires this flag to be set by the test environment.
 declare global {
   // eslint-disable-next-line no-var
   var IS_REACT_ACT_ENVIRONMENT: boolean;
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-// jsdom has no ResizeObserver; PillTabList (the capability pages' tab strip)
-// measures its selection thumb with one.
 class ResizeObserverStub {
   observe() {}
   unobserve() {}
@@ -47,8 +40,6 @@ class ResizeObserverStub {
 }
 vi.stubGlobal("ResizeObserver", ResizeObserverStub);
 
-// Landing page for every render: a registered stub keeps real section bodies
-// (General/Usage/…) unmounted while the rail lists every registered section.
 settingsRegistry.register({
   id: "stub",
   key: "stub",
@@ -66,8 +57,6 @@ const engine = (id: string, available: boolean, enabled: boolean): EngineInfo =>
   permissions: [],
 });
 
-/** Row labels currently rendered in the nav rail (exact text, no substring
- *  collisions like "Qoder CLI" vs "Qoder CLI CN"). */
 function navLabels(): string[] {
   const nav = document.querySelector("nav");
   if (!nav) throw new Error("nav rail not rendered");
@@ -76,11 +65,6 @@ function navLabels(): string[] {
     .filter(Boolean);
 }
 
-/** Item labels under one section heading. The rail renders every group as a
- *  heading directly above its item buttons, so the heading scopes the
- *  lookup: a static heading span's parent is the group, a collapsible
- *  heading is a chevron toggle wrapping the label. Folded items stay in the
- *  DOM (the md+ rail hides the list with a class), so they still count. */
 function itemsUnder(labelKey: string): string[] {
   const label = i18n.t(labelKey);
   const heading = [...document.querySelectorAll("nav span")].find(
@@ -94,60 +78,13 @@ function itemsUnder(labelKey: string): string[] {
   ].map((button) => button.textContent?.trim() ?? "");
 }
 
-/** Chevron toggle of a collapsible group (item rows never carry the
- *  attribute, so it identifies the heading button on its own). */
-function groupToggle(labelKey: string): HTMLButtonElement {
-  const label = i18n.t(labelKey);
-  const toggle = [
-    ...document.querySelectorAll<HTMLButtonElement>("nav button[aria-expanded]"),
-  ].find((button) => button.textContent?.trim() === label);
-  if (!toggle) throw new Error(`group toggle not rendered: ${labelKey}`);
-  return toggle;
-}
-
-/** Item list a group heading owns (the heading's next sibling). */
-function itemsContainerOf(labelKey: string): HTMLElement {
-  const label = i18n.t(labelKey);
-  const heading = [...document.querySelectorAll("nav button, nav span")].find(
-    (el) => el.textContent?.trim() === label,
+function railRow(label: string): HTMLButtonElement | null {
+  return (
+    [...document.querySelectorAll<HTMLButtonElement>("nav button")].find(
+      (button) => button.textContent?.trim() === label,
+    ) ?? null
   );
-  const container = heading?.nextElementSibling;
-  if (!(container instanceof HTMLElement)) {
-    throw new Error(`item list not rendered: ${labelKey}`);
-  }
-  return container;
 }
-
-/** Rail block that owns a section heading (the block carries the group's
- *  spacing classes). */
-function groupBlock(labelKey: string): HTMLElement {
-  const label = i18n.t(labelKey);
-  const heading = [...document.querySelectorAll("nav button, nav span")].find(
-    (el) => el.textContent?.trim() === label,
-  );
-  const block =
-    heading?.closest("button")?.parentElement ?? heading?.parentElement;
-  if (!(block instanceof HTMLElement)) {
-    throw new Error(`group block not rendered: ${labelKey}`);
-  }
-  return block;
-}
-
-let container: HTMLDivElement;
-let root: Root;
-
-beforeEach(() => {
-  pluginReadArtwork.mockClear();
-  container = document.createElement("div");
-  document.body.appendChild(container);
-  root = createRoot(container);
-});
-
-afterEach(() => {
-  act(() => root.unmount());
-  container.remove();
-  useChatStore.setState({ engines: [] });
-});
 
 function installedPlugin(id: string, icon: string | null): PluginInfo {
   return {
@@ -169,14 +106,22 @@ function installedPlugin(id: string, icon: string | null): PluginInfo {
   };
 }
 
-/** Rail item button carrying the given label (the icon slot holds no text). */
-function railRow(label: string): HTMLButtonElement | null {
-  return (
-    [...document.querySelectorAll<HTMLButtonElement>("nav button")].find(
-      (button) => button.textContent?.trim() === label,
-    ) ?? null
-  );
-}
+let container: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  pluginReadArtwork.mockClear();
+  localStorage.clear();
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+  useChatStore.setState({ engines: [] });
+});
 
 async function render(engines: EngineInfo[], page = "stub") {
   useChatStore.setState({ engines });
@@ -189,189 +134,84 @@ async function render(engines: EngineInfo[], page = "stub") {
   });
 }
 
-
-
-describe("SettingsPage misc rail", () => {
-  it("lists 内测功能, 检查更新, 社区与反馈 and 性能诊断 in that order", async () => {
+describe("SettingsPage streamlined Option-B rail", () => {
+  it("groups all builtin settings into 4 cohesive sections with 10 entries and no desktop pet", async () => {
     await render([]);
 
-    const labels = navLabels();
-    const betaAt = labels.indexOf(i18n.t("settings.betaFeatures"));
-    const updateAt = labels.indexOf(i18n.t("settings.checkUpdates"));
-    const aboutAt = labels.indexOf(i18n.t("settings.about"));
-    const diagnosticsAt = labels.indexOf(i18n.t("diagnostics.title"));
-    expect(betaAt).toBeGreaterThan(-1);
-    expect(updateAt).toBeGreaterThan(betaAt);
-    expect(aboutAt).toBeGreaterThan(updateAt);
-    expect(diagnosticsAt).toBeGreaterThan(aboutAt);
-  });
-});
-
-describe("SettingsPage system rail", () => {
-  it("keeps 智能体, 提示词 and 网络代理 under 系统, after 快捷键", async () => {
-    await render([]);
-
-    expect(itemsUnder("settings.groupSystem")).toEqual([
+    expect(itemsUnder("settings.groupPreferences")).toEqual([
       i18n.t("settings.general"),
-      i18n.t("settings.webAccess"),
       i18n.t("shortcuts.sectionTitle"),
-      i18n.t("settings.agents"),
-      i18n.t("settings.prompts"),
-      i18n.t("settings.proxy"),
+      i18n.t("settings.workspaceAndData"),
     ]);
-
-    // 其他 holds the release/feedback pages, the 性能诊断 entry, the
-    // 内测功能 gate and the extracted 桌面宠物 page — engine sections used to
-    // lead that group.
-    expect(itemsUnder("settings.groupMisc")).toEqual([
-      i18n.t("settings.betaFeatures"),
-      i18n.t("settings.checkUpdates"),
-      i18n.t("settings.about"),
-      i18n.t("diagnostics.title"),
-      i18n.t("settings.pet"),
+    expect(itemsUnder("settings.groupAiCapabilities")).toEqual([
+      i18n.t("settings.modelsAndCli"),
+      i18n.t("settings.agentsAndPrompts"),
+      i18n.t("settings.skills"),
+      i18n.t("settings.mcp"),
     ]);
-  });
-});
-
-describe("SettingsPage CLI rail", () => {
-  it("buckets uninstalled CLIs under 未安装, disabled ones under 未启用", async () => {
-    await render([
-      engine("claude", true, true),
-      engine("codex", true, false),
-      engine("qoder", false, true),
-      engine("agy", false, false),
+    expect(itemsUnder("settings.groupSystemMore")).toEqual([
+      i18n.t("settings.networkAndRemote"),
+      i18n.t("settings.aboutAndAdvanced"),
     ]);
-
-    // Headings stay visible while folded, so every bucket is discoverable.
-    const labels = navLabels();
-    expect(labels).toContain("Claude Code");
-    expect(labels).toContain("Codex CLI");
-    expect(labels).toContain("Qoder CLI");
-    expect(labels).toContain("Antigravity CLI");
-
-    // Main rail holds only the installed+enabled CLI.
-    expect(itemsUnder("settings.cliManage")).toEqual(["Claude Code"]);
-
-    // 未安装 holds every uninstalled CLI (the probe lists 4 engines, the rail
-    // registers all of them); 未启用 only the installed disabled one — an
-    // uninstalled CLI never lands in the disabled bucket.
-    const missingItems = itemsUnder("settings.cliNotInstalledGroup");
-    expect(missingItems).toEqual(
-      expect.arrayContaining(["Qoder CLI", "Antigravity CLI"]),
-    );
-    expect(missingItems).not.toContain("Claude Code");
-    expect(missingItems).not.toContain("Codex CLI");
-    expect(itemsUnder("settings.cliDisabledGroup")).toEqual(["Codex CLI"]);
-
-    // 未安装 sorts before 未启用 in the rail.
-    const missingAt = labels.indexOf(i18n.t("settings.cliNotInstalledGroup"));
-    const disabledAt = labels.indexOf(i18n.t("settings.cliDisabledGroup"));
-    expect(missingAt).toBeGreaterThan(-1);
-    expect(disabledAt).toBeGreaterThan(missingAt);
-  });
-
-  it("tucks the two buckets under the CLI 管理 rail (tighter gap than a section)", async () => {
-    await render([
-      engine("claude", true, true),
-      engine("codex", true, false),
-      engine("qoder", false, true),
+    expect(itemsUnder("settings.groupPlugins")).toEqual([
+      i18n.t("settings.pluginTranslation"),
     ]);
-
-    // Both buckets carry the negative top margin that shrinks the 24px
-    // section gap to 12px; full rail sections never do — PI CLI
-    // (≡ the last main-rail row) must stay 24px above 未安装.
-    for (const key of [
-      "settings.cliNotInstalledGroup",
-      "settings.cliDisabledGroup",
-    ]) {
-      expect(groupBlock(key).className).toContain("md:-mt-3");
-    }
-    expect(groupBlock("settings.cliManage").className).not.toContain(
-      "md:-mt-3",
-    );
-    expect(groupBlock("settings.groupSystem").className).not.toContain(
-      "md:-mt-3",
-    );
-  });
-
-  it("keeps every CLI while the engine probe is out (empty list = unknown)", async () => {
-    await render([]);
 
     const labels = navLabels();
-    expect(labels).toContain("Claude Code");
-    expect(labels).toContain("Qoder CLI");
-    expect(labels).toContain("Antigravity CLI");
+    expect(labels).not.toContain(i18n.t("settings.pet"));
+    expect(labels).not.toContain("Claude Code");
+    expect(labels).not.toContain("Codex CLI");
   });
 
-  it("folds the two buckets by default and toggles them on click", async () => {
-    await render([
-      engine("claude", true, true),
-      engine("codex", true, false),
-      engine("qoder", false, true),
-    ]);
-
-    // CLI 管理 starts open; 未安装 and 未启用 start folded (their lists carry
-    // the md+ hide class so the mobile rail keeps every item).
-    expect(groupToggle("settings.cliManage").getAttribute("aria-expanded")).toBe(
-      "true",
-    );
-    for (const key of [
-      "settings.cliNotInstalledGroup",
-      "settings.cliDisabledGroup",
-    ]) {
-      expect(groupToggle(key).getAttribute("aria-expanded")).toBe("false");
-      expect(itemsContainerOf(key).className).toContain("md:hidden");
-    }
-
-    act(() => groupToggle("settings.cliNotInstalledGroup").click());
-    expect(groupToggle("settings.cliNotInstalledGroup").getAttribute("aria-expanded")).toBe(
-      "true",
-    );
-    expect(itemsContainerOf("settings.cliNotInstalledGroup").className).not.toContain(
-      "md:hidden",
-    );
-
-    act(() => groupToggle("settings.cliNotInstalledGroup").click());
-    expect(groupToggle("settings.cliNotInstalledGroup").getAttribute("aria-expanded")).toBe(
-      "false",
-    );
+  it("maps every legacy deep link onto the right streamlined page", () => {
+    expect(resolveSettingsPage("cliConfig")).toBe("cli");
+    expect(resolveSettingsPage("dsh")).toBe("cli");
+    expect(resolveSettingsPage("cli:claude")).toBe("cli");
+    expect(resolveSettingsPage("cli:codex")).toBe("cli");
+    expect(resolveSettingsPage("archivedSessions")).toBe("workspaces");
+    expect(resolveSettingsPage("prompts")).toBe("agents");
+    expect(resolveSettingsPage("agentsPrompts")).toBe("agents");
+    expect(resolveSettingsPage("proxy")).toBe("network");
+    expect(resolveSettingsPage("webAccess")).toBe("network");
+    expect(resolveSettingsPage("update")).toBe("about");
+    expect(resolveSettingsPage("betaFeatures")).toBe("about");
+    expect(resolveSettingsPage("diagnostics")).toBe("about");
   });
 
-  it("leaves the other rail groups as static headings", async () => {
-    await render([
-      engine("claude", true, true),
-      engine("codex", true, false),
-      engine("qoder", false, true),
-    ]);
-
-    // Only the three CLI sections fold.
-    expect(document.querySelectorAll("nav button[aria-expanded]").length).toBe(3);
-    const systemHeading = [...document.querySelectorAll("nav span")].find(
-      (el) => el.textContent?.trim() === i18n.t("settings.groupSystem"),
+  it("deep-links to a disabled CLI inside Models & CLI and expands the other engines drawer", async () => {
+    await render(
+      [
+        engine("claude", true, true),
+        engine("codex", true, false),
+        engine("qoder", false, true),
+      ],
+      "cli:codex",
     );
-    expect(systemHeading).toBeTruthy();
-    expect(systemHeading?.closest("button")).toBeNull();
+
+    expect(railRow(i18n.t("settings.modelsAndCli"))?.getAttribute("aria-current")).toBe("page");
+    const codexChip = document.querySelector<HTMLButtonElement>('[data-setting-anchor="cliTab:codex"]');
+    expect(codexChip?.getAttribute("aria-pressed")).toBe("true");
+    const moreToggle = document.querySelector<HTMLButtonElement>('button[aria-expanded]');
+    expect(moreToggle?.getAttribute("aria-expanded")).toBe("true");
   });
 
-  it("trails the fold chevron after the heading label", async () => {
-    await render([
-      engine("claude", true, true),
-      engine("codex", true, false),
-      engine("qoder", false, true),
-    ]);
+  it("reorders enabled CLI engines inside Models & CLI and persists shared order", async () => {
+    await render(
+      [
+        engine("claude", true, true),
+        engine("codex", true, true),
+      ],
+      "cli:claude",
+    );
 
-    // The chevron is the heading row's trailing element, so the label keeps
-    // the rail's left text inset (same column as a static heading like 系统)
-    // instead of sitting in the item-icon column.
-    for (const key of [
-      "settings.cliManage",
-      "settings.cliNotInstalledGroup",
-      "settings.cliDisabledGroup",
-    ]) {
-      const toggle = groupToggle(key);
-      expect(toggle.firstElementChild?.textContent).toBe(i18n.t(key));
-      expect(toggle.lastElementChild?.tagName.toLowerCase()).toBe("svg");
-    }
+    const moveRight = document.querySelector<HTMLButtonElement>(
+      `button[aria-label="${i18n.t("settings.cliMoveRight")}"]`,
+    );
+    expect(moveRight).not.toBeNull();
+    await act(async () => {
+      moveRight!.click();
+    });
+    expect(readCliNavOrder().slice(0, 2)).toEqual(["cli:codex", "cli:claude"]);
   });
 
   it("uses the installed plugin's own artwork when the section registers no icon", async () => {
@@ -426,39 +266,8 @@ describe("SettingsPage CLI rail", () => {
     }
   });
 
-
-describe("SettingsPage capabilities rail", () => {
-  it("puts 能力扩展 between CLI 管理 and 工作区与数据", async () => {
-    await render([]);
-
-    const labels = navLabels();
-    const cliAt = labels.indexOf(i18n.t("settings.cliManage"));
-    const capabilitiesAt = labels.indexOf(i18n.t("settings.groupCapabilities"));
-    const workspaceAt = labels.indexOf(i18n.t("settings.groupWorkspace"));
-    expect(cliAt).toBeGreaterThan(-1);
-    expect(capabilitiesAt).toBeGreaterThan(cliAt);
-    expect(workspaceAt).toBeGreaterThan(capabilitiesAt);
-
-    // Skills leads, MCP follows — all in the same static group. The
-    // 电脑操控 entry is temporarily hidden (see sections.tsx).
-    expect(itemsUnder("settings.groupCapabilities")).toEqual([
-      i18n.t("settings.skills"),
-      i18n.t("settings.mcp"),
-      // 电脑操控入口暂时隐藏：恢复时取消注释。
-      // i18n.t("settings.computerUse"),
-    ]);
-    // The new group is static (no fold toggle) like 系统/工作区.
-    const capabilityHeading = [...document.querySelectorAll("nav span")].find(
-      (el) => el.textContent?.trim() === i18n.t("settings.groupCapabilities"),
-    );
-    expect(capabilityHeading).toBeTruthy();
-    expect(capabilityHeading?.closest("button")).toBeNull();
-  });
-
   it("does not load the Skills page (or its IPC) when ordinary settings open", async () => {
     await render([]);
-    // Only the landing stub is mounted; the capability sections stay behind
-    // React.lazy and their data hooks never run.
     expect(document.body.textContent).toContain("stub page");
     expect(document.body.textContent).not.toContain("我的 Skills");
   });
@@ -466,25 +275,10 @@ describe("SettingsPage capabilities rail", () => {
   it(
     "deep-links to the Skills page through the lazy loader",
     async () => {
-      useChatStore.setState({ engines: [] });
-      await act(async () => {
-        root.render(
-          <MemoryRouter initialEntries={[`/settings?page=skills`]}>
-            <SettingsPage />
-          </MemoryRouter>,
-        );
-      });
-      // The rail selection is immediate; the body loads lazily (Vitest
-      // transforms the chunk on demand) through the Suspense fallback. jsdom
-      // reports as a web runtime, so the page's own desktop-only gate is the
-      // loaded evidence.
+      await render([], "skills");
       const skillsRow = railRow(i18n.t("settings.skills"));
       expect(skillsRow?.getAttribute("aria-current")).toBe("page");
       expect(document.body.textContent).toContain(i18n.t("common.loading"));
-      // The wait covers an on-demand transform, not a timeout we expect to hit:
-      // inside a saturated full-suite run (many workers, cold cache) the Skills
-      // chunk has taken >10s to appear. The assertion is unchanged — only the
-      // window it is allowed to need is.
       await vi.waitFor(
         () => {
           expect(document.body.textContent).toContain(i18n.t("skills.desktopOnly"));
@@ -494,37 +288,4 @@ describe("SettingsPage capabilities rail", () => {
     },
     60000,
   );
-});
-
-  it("unfolds the bucket that holds a deep-linked page", async () => {
-    // A CLI-keyed stub section (unknown engine id) lands in 未安装 once the
-    // probe is in, and renders a stub body instead of a real config page.
-    const dispose = settingsRegistry.register({
-      id: "cli:stubcli",
-      key: "cli:stubcli",
-      label: () => "Stub CLI",
-      group: "cli",
-      order: 98,
-      component: () => <div>stub cli page</div>,
-    });
-    try {
-      await render([engine("claude", true, true)], "cli:stubcli");
-
-      expect(
-        groupToggle("settings.cliNotInstalledGroup").getAttribute("aria-expanded"),
-      ).toBe("true");
-      // The fold is user-owned: collapsing it now must stick.
-      act(() => groupToggle("settings.cliNotInstalledGroup").click());
-      expect(
-        groupToggle("settings.cliNotInstalledGroup").getAttribute("aria-expanded"),
-      ).toBe("false");
-    } finally {
-      // Dropping the stub re-renders the open page back to General (the
-      // unknown-key fallback) and GeneralSection reads settings on mount;
-      // flush both inside act like every other render in this file.
-      await act(async () => {
-        dispose();
-      });
-    }
-  });
 });

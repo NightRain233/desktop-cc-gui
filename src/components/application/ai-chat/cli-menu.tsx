@@ -187,7 +187,10 @@ function CliMenuTrigger({
         ref={triggerRef}
         aria-label={selectionLabel}
         style={lockedMinWidth ? { minWidth: lockedMinWidth } : undefined}
-        className="group flex min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 py-1 outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+        className={cx(
+          "group flex h-8 min-w-0 cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 outline-none transition-colors duration-150 ease hover:bg-background-primary-hover focus-visible:ring-2 focus-visible:ring-border-focus-ring",
+          isOpen && "bg-background-primary-hover",
+        )}
       >
         <EngineIcon engine={engine} size={16} className="shrink-0 text-foreground-icon-secondary" />
         <span className="flex min-w-0 items-center gap-1 text-body-2-medium whitespace-nowrap text-text-secondary transition-colors duration-150 ease group-hover:text-text-primary">

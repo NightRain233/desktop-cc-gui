@@ -70,7 +70,7 @@ export function ChatSidePanel({
       </div>
       <div
         className={cx(
-          "flex h-full w-full flex-col overflow-hidden border-separator-border bg-background-primary-default",
+          "flex h-full w-full flex-col overflow-hidden border-separator-border/75 bg-background-primary-default",
           !panelCollapsed && "border-l",
         )}
       >

@@ -33,6 +33,7 @@ import { useTabModelDisplay } from "./use-tab-model-display";
 import type { EngineInfo, Workspace } from "@/lib/ipc";
 import type { OmpServiceTier } from "@/lib/omp-service-tier";
 import { EmptyState } from "@/components/base/empty-state";
+import { ChatEmptyCanvas } from "./ChatEmptyCanvas";
 import { parseUsage } from "../usage";
 import { rememberContextWindow, resolveContextMax } from "../context-window-memory";
 import { useWorkspaceUIHooks, workspaceAllowedEngines } from "../workspace-ui-bridge";
@@ -96,16 +97,11 @@ function ConversationBody({
   const workspaceCount = useChatStore((s) => s.workspaces.length);
   if (!active || !hasSession) {
     return (
-      <EmptyState className="text-body-medium">
-        <div className="flex flex-col gap-1">
-          <span>{workspaceCount === 0 ? t("chat.noWorkspaceYet") : t("chat.selectSession")}</span>
-          {workspaceCount === 0 && (
-            <span className="text-caption-1-regular text-text-tertiary">
-              {t("chat.noWorkspaceHint")}
-            </span>
-          )}
-        </div>
-      </EmptyState>
+      <ChatEmptyCanvas
+        title={workspaceCount === 0 ? t("chat.noWorkspaceYet") : t("chat.selectSession")}
+        hint={workspaceCount === 0 ? t("chat.noWorkspaceHint") : undefined}
+        showShortcuts={workspaceCount > 0}
+      />
     );
   }
   return (

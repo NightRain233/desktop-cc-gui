@@ -65,11 +65,11 @@ export function ModalShell({
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      className="fixed inset-0 z-110 flex items-center justify-center bg-overlay-backdrop"
+      className="fixed inset-0 z-110 flex items-center justify-center bg-overlay-backdrop backdrop-blur-[2px]"
     >
       <Modal
         className={cx(
-          "w-80 rounded-2lg border border-border-button-default bg-background-primary-default p-4 shadow-xl outline-none",
+          "w-80 rounded-2xl border border-border-elevated bg-background-elevated p-5 shadow-xl outline-none",
           className,
         )}
       >

@@ -587,13 +587,13 @@ export const ProcessDisclosure = memo(function ProcessDisclosure({
         type="button"
         aria-expanded={expanded}
         onClick={toggleExpanded}
-        className="flex w-full cursor-pointer flex-col text-left"
+        className="group flex w-fit cursor-pointer items-center rounded-lg -ml-1.5 px-1.5 py-0.5 text-left transition-colors duration-150 hover:bg-background-primary-hover"
       >
-        <span className="flex items-center gap-1 py-0.5 text-body-regular text-text-secondary transition-colors hover:text-text-primary">
-          {singleThinking && <Brain className="size-3.5" aria-hidden />}
+        <span className="flex items-center gap-1.5 text-body-2-medium text-text-secondary transition-colors group-hover:text-text-primary">
+          {singleThinking && <Brain className="size-3.5 text-foreground-icon-tertiary group-hover:text-foreground-icon-secondary" aria-hidden />}
           {label}
           <ChevronRight
-            className={cx("size-3.5 transition-transform duration-200", expanded && "rotate-90")}
+            className={cx("size-3.5 text-foreground-icon-tertiary transition-transform duration-200", expanded && "rotate-90")}
             aria-hidden
           />
         </span>

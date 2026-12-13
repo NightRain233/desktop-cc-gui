@@ -68,7 +68,7 @@ export function SettingsCard({ className, children }: { className?: string; chil
   return (
     <div
       className={cx(
-        "flex w-full flex-col rounded-2xl border border-separator-border bg-background-primary-default pl-3",
+        "flex w-full flex-col rounded-2xl border border-border-elevated/85 bg-background-elevated pl-3.5 shadow-card",
         className,
       )}
     >
@@ -128,8 +128,8 @@ export function SettingsRow({
     <div
       data-setting-anchor={anchor}
       className={cx(
-        "flex min-h-[52px] w-full items-center justify-between gap-4 py-2.5 pr-2.5",
-        "border-b border-separator-border last:border-b-0",
+        "flex min-h-[52px] w-full items-center justify-between gap-4 py-2.5 pr-3",
+        "border-b border-separator-border/75 last:border-b-0",
         // Reveal ring for a search hit: inside the row, so the highlight
         // never bleeds into the neighbouring rows of the card.
         flashing && "rounded-2lg ring-2 ring-inset ring-border-focus-ring",

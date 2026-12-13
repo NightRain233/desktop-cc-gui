@@ -103,7 +103,7 @@ export function FileSearchOverlay({ searchRoot }: { searchRoot: string }) {
 
   return (
     <div className="absolute inset-0 z-20 flex min-h-0 flex-col bg-background-primary-default">
-      <div className="flex items-center gap-2 border-b border-separator-border px-3">
+      <div className="flex items-center gap-2 border-b border-separator-border/80 bg-background-chrome/70 px-3">
         <Search className="size-4 shrink-0 text-foreground-icon-tertiary" aria-hidden />
         <label
           htmlFor={INPUT_ID}
@@ -120,7 +120,7 @@ export function FileSearchOverlay({ searchRoot }: { searchRoot: string }) {
             setActiveIndex(0);
           }}
           placeholder={t("files.searchPlaceholder")}
-          className="palette-search-field h-9 w-full bg-transparent text-body-medium text-text-primary outline-none placeholder:text-text-placeholder"
+          className="palette-search-field h-10 w-full bg-transparent text-body-medium text-text-primary outline-none placeholder:text-text-placeholder"
         />
       </div>
       <div

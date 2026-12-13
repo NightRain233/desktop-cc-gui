@@ -58,14 +58,19 @@ function NavItem({
       aria-label={badge != null ? `${label} (${badge})` : label}
       onClick={onClick}
       className={cx(
-        "flex w-full cursor-pointer items-center gap-2 rounded-2lg p-2 transition-colors duration-150 ease",
-        "hover:bg-background-secondary-hover",
+        "group flex w-full cursor-pointer items-center gap-2.5 rounded-[9px] px-2.5 py-[7px] transition-colors duration-150 ease",
+        "hover:bg-background-secondary-hover/90",
       )}
     >
-      <Icon className="size-4 shrink-0 text-foreground-icon-secondary" aria-hidden />
-      <span className="text-body-2-medium whitespace-nowrap text-text-secondary">{label}</span>
+      <Icon
+        className="size-4 shrink-0 text-foreground-icon-secondary transition-colors duration-150 group-hover:text-foreground-icon-primary"
+        aria-hidden
+      />
+      <span className="text-body-2-medium whitespace-nowrap text-text-primary/85 transition-colors duration-150 group-hover:text-text-primary">
+        {label}
+      </span>
       {badge != null && (
-        <span className="ml-auto shrink-0 rounded-full bg-background-tertiary-default px-1.5 py-px text-caption-2-medium text-text-tertiary">
+        <span className="ml-auto shrink-0 rounded-full bg-background-tertiary-default px-1.5 py-px text-caption-2-medium tabular-nums text-text-secondary">
           {badge}
         </span>
       )}
@@ -186,7 +191,7 @@ export function SidebarDragStrip({
   return (
     <div
       data-tauri-drag-region="deep"
-      className="flex h-10 w-full shrink-0 items-center justify-between gap-1 border-b border-separator-border px-3"
+      className="flex h-[42px] w-full shrink-0 items-center justify-between gap-1 px-2.5"
     >
       <div className="flex min-w-0 items-center">
         {needsWindowControls(titlebarStyle) && <WindowControls />}
@@ -265,7 +270,7 @@ export function SidebarFooter({ onOpenSettings }: { onOpenSettings?: () => void 
   const { t } = useTranslation();
   const remoteActive = useRemoteControl();
   return (
-    <div className="flex w-full shrink-0 flex-col gap-3 px-3 pb-3">
+    <div className="flex w-full shrink-0 flex-col gap-2 border-t border-separator-border/60 px-2.5 py-2.5">
       <div className="relative flex w-full items-center">
         <nav className="flex w-full flex-col gap-1">
           <NavItem icon={Settings} label={t("settings.title")} onClick={onOpenSettings} />

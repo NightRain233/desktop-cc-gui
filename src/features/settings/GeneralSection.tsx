@@ -16,6 +16,7 @@ import {
 import { ipc, type AppSettings } from "@/lib/ipc";
 import { IS_WINDOWS, isWeb, pickFile } from "@/lib/platform";
 import { applyTheme } from "./theme";
+import { applyThemePreset, useThemePreset, type ThemePreset } from "./theme-preset";
 import ChevronDown from "lucide-react/dist/esm/icons/chevron-down";
 import { Collapsible } from "@/components/application/collapsible/collapsible";
 import {
@@ -77,6 +78,81 @@ function fontPreferencesOf(settings: AppSettings): FontPreferences {
     fontFile: settings.fontFile,
     codeFontFile: settings.codeFontFile,
   };
+}
+
+function ThemePresetRow() {
+  const { t } = useTranslation();
+  const preset = useThemePreset();
+  const options: {
+    id: ThemePreset;
+    label: string;
+    desc: string;
+    shellBg: string;
+    canvasBg: string;
+    accentDot: string;
+  }[] = [
+    {
+      id: "paper",
+      label: t("settings.themePresetPaper"),
+      desc: t("settings.themePresetPaperDesc"),
+      shellBg: "#f3f1ec",
+      canvasBg: "#fdfcfa",
+      accentDot: "#1c1b19",
+    },
+    {
+      id: "geek",
+      label: t("settings.themePresetGeek"),
+      desc: t("settings.themePresetGeekDesc"),
+      shellBg: "#f4f5f7",
+      canvasBg: "#ffffff",
+      accentDot: "#5e6ad2",
+    },
+  ];
+  return (
+    <SettingsRow
+      anchor="themePreset"
+      label={t("settings.themePreset")}
+      description={t("settings.themePresetDesc")}
+    >
+      <div
+        role="radiogroup"
+        aria-label={t("settings.themePreset")}
+        className="flex shrink-0 items-center gap-1.5"
+      >
+        {options.map((opt) => {
+          const active = preset === opt.id;
+          return (
+            <button
+              key={opt.id}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              title={opt.desc}
+              onClick={() => applyThemePreset(opt.id)}
+              className={
+                active
+                  ? "flex cursor-pointer items-center gap-2 rounded-[10px] border border-text-primary/80 bg-background-elevated px-2.5 py-1.5 text-body-2-medium text-text-primary shadow-card outline-none transition-all duration-150 focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+                  : "flex cursor-pointer items-center gap-2 rounded-[10px] border border-border-button-default bg-background-primary-default px-2.5 py-1.5 text-body-2-medium text-text-secondary outline-none transition-all duration-150 hover:border-border-button-hover hover:bg-background-primary-hover hover:text-text-primary focus-visible:ring-2 focus-visible:ring-border-focus-ring"
+              }
+            >
+              <span
+                aria-hidden
+                className="relative flex size-4 shrink-0 overflow-hidden rounded-full border border-border-button-hover/80"
+              >
+                <span className="h-full w-1/2" style={{ backgroundColor: opt.shellBg }} />
+                <span className="h-full w-1/2" style={{ backgroundColor: opt.canvasBg }} />
+                <span
+                  className="absolute right-[2px] bottom-[2px] size-1.5 rounded-full"
+                  style={{ backgroundColor: opt.accentDot }}
+                />
+              </span>
+              <span>{opt.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </SettingsRow>
+  );
 }
 
 /** App-settings state + persistence for the General page. Kept JSX-free so
@@ -379,6 +455,7 @@ function AppearanceCard({
             <SelectItem id="dark">{t("settings.themeDark")}</SelectItem>
           </Select>
         </SettingsRow>
+        <ThemePresetRow />
         {IS_WINDOWS && !isWeb && (
           <SettingsRow
             anchor="titlebar"

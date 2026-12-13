@@ -153,11 +153,11 @@ export const TreeRow = memo(function TreeRow({
     <div
       onContextMenu={(e) => onContextMenu(e, node)}
       className={cx(
-        "group flex h-7 w-full items-center rounded-md pr-1 text-body-medium",
-        "hover:bg-background-primary-hover",
+        "group flex h-7 w-full items-center rounded-[7px] pr-1 text-body-2-medium transition-colors duration-100",
+        "hover:bg-background-primary-hover/85",
         selected
-          ? "bg-background-primary-active text-text-primary"
-          : "text-text-primary",
+          ? "bg-background-secondary-default text-text-primary"
+          : "text-text-primary/90",
       )}
       style={{ paddingLeft: 14 + node.depth * 14 }}
     >

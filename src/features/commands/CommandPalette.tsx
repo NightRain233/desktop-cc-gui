@@ -143,13 +143,13 @@ export function CommandPalette() {
       ref={dialogRef}
       aria-label={t("commands.paletteTitle")}
       className={cx(
-        "fixed inset-0 z-110 m-0 h-full max-h-none w-full max-w-none items-start justify-center bg-overlay-backdrop px-4 pt-[15vh]",
+        "fixed inset-0 z-110 m-0 h-full max-h-none w-full max-w-none items-start justify-center bg-overlay-backdrop px-4 pt-[14vh] backdrop-blur-[2px]",
         open ? "flex" : "hidden",
       )}
       onCancel={() => setOpen(false)}
     >
-      <div className="w-[560px] max-w-full overflow-hidden rounded-2xl border border-border-button-default bg-background-primary-default shadow-dropdown">
-        <div className="flex items-center gap-2 border-b border-separator-border px-3">
+      <div className="w-[560px] max-w-full overflow-hidden rounded-2xl border border-border-elevated bg-background-elevated shadow-dropdown">
+        <div className="flex items-center gap-2.5 border-b border-separator-border/80 px-3.5">
           <Search className="size-4 shrink-0 text-foreground-icon-tertiary" aria-hidden />
           <input
             ref={inputRef}
@@ -160,12 +160,18 @@ export function CommandPalette() {
             }}
             placeholder={t("commands.placeholder")}
             aria-label={t("commands.placeholder")}
-            className="palette-search-field h-11 w-full bg-transparent text-body-medium text-text-primary outline-none placeholder:text-text-placeholder"
+            className="palette-search-field h-12 w-full bg-transparent text-body-medium text-text-primary outline-none placeholder:text-text-placeholder"
           />
+          <kbd
+            aria-hidden
+            className="shrink-0 rounded-md border border-border-button-default/80 bg-background-chrome px-1.5 py-0.5 font-mono text-[10px] leading-none text-text-tertiary"
+          >
+            ESC
+          </kbd>
         </div>
         <div ref={listRef} role="listbox" className="max-h-[320px] overflow-y-auto p-2">
           {matches.length === 0 ? (
-            <div className="px-2 py-6 text-center text-body-medium text-text-secondary">
+            <div className="px-2 py-8 text-center text-body-2-regular text-text-tertiary">
               {t("commands.empty")}
             </div>
           ) : (
@@ -178,14 +184,39 @@ export function CommandPalette() {
                 onMouseEnter={() => setActiveIndex(index)}
                 onClick={() => runCommand(match.def)}
                 className={cx(
-                  "flex w-full cursor-pointer items-center gap-2 rounded-2lg px-2 py-1.5 text-left outline-none transition-colors",
-                  index === active && "bg-dropdown-item-hover-background",
+                  "flex w-full cursor-pointer items-center gap-2 rounded-[10px] px-2.5 py-2 text-left outline-none transition-colors duration-100",
+                  index === active
+                    ? "bg-dropdown-item-hover-background text-text-primary"
+                    : "text-text-secondary hover:text-text-primary",
                 )}
               >
                 <span className="truncate text-body-medium text-text-primary">{match.title}</span>
               </button>
             ))
           )}
+        </div>
+        <div
+          aria-hidden
+          className="flex items-center gap-4 border-t border-separator-border/70 bg-background-chrome/70 px-3.5 py-2 text-caption-2-regular text-text-tertiary select-none"
+        >
+          <span className="inline-flex items-center gap-1">
+            <kbd className="rounded border border-border-button-default/80 bg-background-elevated px-1 py-0.5 font-mono text-[10px] leading-none text-text-secondary">
+              ↑↓
+            </kbd>
+            <span>{t("commands.paletteNavHint")}</span>
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <kbd className="rounded border border-border-button-default/80 bg-background-elevated px-1 py-0.5 font-mono text-[10px] leading-none text-text-secondary">
+              ↵
+            </kbd>
+            <span>{t("commands.paletteOpenHint")}</span>
+          </span>
+          <span className="ml-auto inline-flex items-center gap-1">
+            <kbd className="rounded border border-border-button-default/80 bg-background-elevated px-1 py-0.5 font-mono text-[10px] leading-none text-text-secondary">
+              Esc
+            </kbd>
+            <span>{t("commands.paletteCloseHint")}</span>
+          </span>
         </div>
       </div>
     </dialog>
