@@ -13,6 +13,7 @@ import { sha256Hex } from "@/lib/sha256";
 import i18n from "@/lib/i18n";
 
 const searchHarness = vi.hoisted(() => ({
+  itemKey: undefined as undefined | ((index: number) => string | number),
   handlers: new Map<string, () => void>(),
   scrollToIndex: vi.fn(),
   scrollMatchIntoView: vi.fn(),
@@ -36,12 +37,15 @@ vi.mock("@/features/shortcuts/runtime", () => ({
 }));
 
 vi.mock("@tanstack/react-virtual", () => ({
-  useVirtualizer: (options: { count: number }) => ({
-    getVirtualItems: () => Array.from({ length: options.count }, (_, index) => ({ index, key: index, start: index * 72 })),
-    getTotalSize: () => options.count * 72,
-    measureElement: () => {},
-    scrollToIndex: searchHarness.scrollToIndex,
-  }),
+  useVirtualizer: (options: { count: number; getItemKey: (index: number) => string | number }) => {
+    searchHarness.itemKey = options.getItemKey;
+    return {
+      getVirtualItems: () => Array.from({ length: options.count }, (_, index) => ({ index, key: index, start: index * 72 })),
+      getTotalSize: () => options.count * 72,
+      measureElement: () => {},
+      scrollToIndex: searchHarness.scrollToIndex,
+    };
+  },
 }));
 
 // React's act() environment flag — same setup as Markdown.test.tsx.
@@ -102,6 +106,26 @@ describe("timeline search within bounded process history", () => {
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
   }
+
+  it("reuses virtual measurements while search and rendering see the current reply", async () => {
+    const prompt: Message = { seq: 1, role: "user", text: "继续", ts: null };
+    async function render(text: string, live: boolean) {
+      const messages = [prompt, { seq: 2, role: "assistant", text, ts: null, live }];
+      await act(async () => {
+        root.render(<MessageTimeline session={{ ...EMPTY_SESSION, messages }} streaming={live} onLoadEarlier={() => {}} workspacePath="/ws" />);
+      });
+    }
+    await render("开头", true);
+    const itemKey = searchHarness.itemKey!;
+    expect(itemKey(1)).toBe(2);
+    await search("新内容");
+    await render("开头新内容🙂", true);
+    expect(container.textContent).toContain("1/1");
+    expect(searchHarness.itemKey).toBe(itemKey);
+    await render("开头新内容🙂新内容", false);
+    expect(container.textContent).toContain("1/2");
+    expect(container.querySelector(".prose-chat")?.textContent).toContain("开头新内容🙂新内容");
+  });
 
   it("opens a manually collapsed group and navigates matches across its pages", async () => {
     await renderTimeline();
@@ -587,7 +611,7 @@ describe("fork entry through the real row build", () => {
 
     await act(async () => fork.click());
     // 点用户提问这一轮 = 从「这一轮结束」分叉，锚点就是这条用户消息的原文
-    // （resolveForkAnchor 的契约：用户行包含它自己）。
+    // （resolveForkAnchors 的契约：用户行包含它自己）。
     expect(forkSession).toHaveBeenCalledTimes(1);
     expect(forkSession).toHaveBeenCalledWith("claude", "s-1", "/ws", {
       userTextSha256: sha256Hex("你好，你是谁"),
@@ -595,6 +619,22 @@ describe("fork entry through the real row build", () => {
       // 从尾部数的同文本序号：这条之后没有同样的文本 ⇒ 0。
       tailOccurrence: 0,
     });
+  });
+
+  it("forks the correct repeated prompt after streaming and settling a replacement row", async () => {
+    const forkSession = spyOnFork();
+    const prefix = [...conversation, { ...conversation[0], seq: 3 }];
+    const tail = { ...conversation[1], seq: 4, live: true };
+    await renderTimeline(true, [...prefix, tail]);
+    await renderTimeline(true, [...prefix, { ...tail, text: "继续作答" }]);
+    await renderTimeline(false, [...prefix, { ...tail, text: "继续作答🙂", live: false }]);
+    const buttons = container.querySelectorAll<HTMLButtonElement>(".message-fork-btn");
+    expect(buttons).toHaveLength(2);
+    for (const button of buttons) await act(async () => button.click());
+    expect(forkSession.mock.calls.map(call => call[3])).toEqual([
+      { userTextSha256: sha256Hex(conversation[0].text), seqHint: 1, tailOccurrence: 1 },
+      { userTextSha256: sha256Hex(conversation[0].text), seqHint: 3, tailOccurrence: 0 },
+    ]);
   });
 
   it("offers exactly one fork entry per turn, on its final assistant segment", async () => {
@@ -1120,5 +1160,136 @@ describe("process run fold timing", () => {
       ),
     ).toEqual(["false", "true"]);
     expect(container.textContent).toContain("第二轮分析");
+  });
+});
+
+describe("scroll position preservation and modal dialog cleanup across tab switches", () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(() => {
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  const makeMessages = (count: number): Message[] =>
+    Array.from({ length: count }, (_, i) => ({
+      seq: i + 1,
+      role: i % 2 === 0 ? "user" : "assistant",
+      text: `message ${i + 1}`,
+      ts: null,
+    }));
+
+  function configureScrollBox(el: HTMLDivElement, scrollHeight: number, clientHeight = 500) {
+    Object.defineProperty(el, "scrollHeight", { configurable: true, value: scrollHeight });
+    Object.defineProperty(el, "clientHeight", { configurable: true, value: clientHeight });
+  }
+
+  it("preserves a scrolled-up reading position across keep-alive hide/reveal and starts at tail after LRU unmount", async () => {
+    const session: SessionState = { ...EMPTY_SESSION, messages: makeMessages(20) };
+    const renderView = async (visible: boolean, nextSession = session) => {
+      await act(async () => {
+        root.render(
+          <MessageTimeline
+            session={nextSession}
+            streaming={false}
+            onLoadEarlier={() => {}}
+            workspacePath="/ws"
+            visible={visible}
+          />,
+        );
+      });
+    };
+
+    await renderView(true);
+    const scroller = container.querySelector<HTMLDivElement>(".overflow-y-auto")!;
+    configureScrollBox(scroller, 3000, 500);
+
+    // User scrolls up away from the tail to y = 420.
+    await act(async () => {
+      scroller.dispatchEvent(new WheelEvent("wheel", { deltaY: -120, bubbles: true }));
+      scroller.scrollTop = 420;
+    });
+
+    // Hide tab (switch away), simulate an external browser reset to 0 while hidden, then reveal.
+    await renderView(false);
+    scroller.scrollTop = 0;
+    await renderView(true);
+    expect(scroller.scrollTop).toBe(420);
+
+    // Unmount (simulates LRU eviction) and remount: lands at the tail instead of a stale pixel offset.
+    await act(async () => root.render(null));
+    await renderView(true);
+    const remountedScroller = container.querySelector<HTMLDivElement>(".overflow-y-auto")!;
+    configureScrollBox(remountedScroller, 3000, 500);
+    await renderView(false);
+    await renderView(true);
+    expect(remountedScroller.scrollTop).toBe(2500);
+  });
+
+  it("closes an open PlanReviewCard modal dialog when the timeline becomes hidden", async () => {
+    const planMessage: Message = {
+      seq: 1,
+      role: "plan_review",
+      text: "",
+      ts: null,
+      planReview: {
+        planId: "plan-1",
+        engine: "claude",
+        sessionId: "s-1",
+        workspacePath: "/ws",
+        runId: "run-1",
+        revision: 1,
+        title: "Refactor plan",
+        content: "# Refactor\n\nStep 1",
+        contentHash: "abc",
+        complete: true,
+        reviewKind: "native_request",
+        nativePlanId: "native-1",
+        execPermission: "auto",
+        status: "awaiting_review",
+        execution: "not_started",
+        decision: null,
+        decisionIntentAt: null,
+        appliedAt: null,
+        createdAt: 1,
+        updatedAt: 1,
+        supersededBy: null,
+      },
+    };
+    const session: SessionState = { ...EMPTY_SESSION, messages: [planMessage] };
+    const renderView = async (visible: boolean) => {
+      await act(async () => {
+        root.render(
+          <MessageTimeline
+            session={session}
+            streaming={false}
+            onLoadEarlier={() => {}}
+            workspacePath="/ws"
+            visible={visible}
+          />,
+        );
+      });
+    };
+
+    await renderView(true);
+    const viewFullBtn = Array.from(container.querySelectorAll("button")).find((btn) =>
+      btn.textContent?.includes(i18n.t("chat.planReviewViewFull")),
+    );
+    expect(viewFullBtn).toBeDefined();
+    await act(async () => {
+      viewFullBtn!.click();
+    });
+    expect(container.querySelector("dialog")).not.toBeNull();
+
+    // Hiding the timeline must close/unmount the modal dialog so the page never goes inert.
+    await renderView(false);
+    expect(container.querySelector("dialog")).toBeNull();
   });
 });

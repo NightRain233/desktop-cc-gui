@@ -1,6 +1,6 @@
 "use client";
 
-import type { MouseEvent as ReactMouseEvent } from "react";
+import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import ChevronRight from "lucide-react/dist/esm/icons/chevron-right";
@@ -198,6 +198,7 @@ export function WorkspaceSection({
   creatingGroup = false,
   onCreateGroup,
   onCreateGroupCancel,
+  beforeTree,
 }: {
   repos: AiChatRepo[];
   /** Grouped repo tree; absent/empty = legacy flat list. */
@@ -231,6 +232,7 @@ export function WorkspaceSection({
    *  open, or null when the name was accepted. */
   onCreateGroup?: (name: string) => string | null;
   onCreateGroupCancel?: () => void;
+  beforeTree?: ReactNode;
 }) {
   const { t } = useTranslation();
   const hasGroups = Boolean(sections?.some((section) => section.id !== null));
@@ -301,7 +303,8 @@ export function WorkspaceSection({
   };
 
   return (
-    <div className="flex w-full flex-col gap-1.5">
+    <div className="flex w-full flex-col gap-2">
+      {beforeTree}
       <div
         {...{ [WORKSPACE_DROP_TARGET_ATTR]: "" }}
         className="flex w-full items-center justify-between rounded-[9px] px-2 py-0.5 transition-colors duration-150 data-[drop-hover=true]:bg-background-secondary-hover data-[drop-hover=true]:ring-1 data-[drop-hover=true]:ring-border-button-active"

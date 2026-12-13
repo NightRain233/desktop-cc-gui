@@ -134,6 +134,8 @@ export interface Message {
   durationMs?: number | null;
   /** True while the row belongs to the in-flight stream and may still grow. */
   live?: boolean;
+  /** Stable callback identity if a live question or grant moved after history was loaded. */
+  actionSeq?: number;
   /** Permission-denial card state (role "grant"): the CLI denied a tool call
    * targeting `path`; pending until the user answers the card. `dir` is the
    * directory a grant would cover (grant_scope preview). `toolUseId` is the
@@ -154,6 +156,9 @@ export interface Message {
     runId: string;
     toolUseId?: string | null;
     questions: QuestionSpec[];
+    /** Approval choices presented through the regular question controls. */
+    kind?: "permission";
+    permission?: { toolName: string; input?: Record<string, unknown> };
     status: "pending" | "answered" | "dismissed" | "cancelled";
     answers?: Record<string, string | string[]>;
   };
@@ -166,6 +171,9 @@ export interface SessionPage {
   nextBefore: number | null;
   /** Delegation metadata before this page, restored from the session file. */
   subagentHistory: Message[];
+  /** Newest usage before this page, present only when no row on the page
+   *  carries one (the byte budget can cut a page to a single large row). */
+  latestUsage?: unknown;
 }
 
 /** Complete native source, or an editable native-record view for database CLIs. */
@@ -1576,8 +1584,9 @@ export const ipc = {
     // setPetScale above); invalidate this window's shared read cache too.
     settingsPromise = null;
   },
-  setWindowTheme: (dark: boolean) =>
-    invoke<void>("set_window_theme", { dark }),
+  /** "system" clears the native override so the window follows the OS. */
+  setWindowTheme: (theme: "system" | "light" | "dark") =>
+    invoke<void>("set_window_theme", { theme }),
   /** 立即重启应用（标题栏样式等需重启生效的设置项用）。 */
   restartApp: () => invoke<void>("restart_app"),
   // engine
@@ -1712,9 +1721,13 @@ export const ipc = {
    *  clipboard still carries the item (Linux has no native bridge). */
   setClipboardFilePaths: (paths: string[]) =>
     invoke<void>("clipboard_set_file_paths", { paths }),
-  listEngineModels: (engine: string, workspace?: string) =>
+  listEngineModels: (engine: string, workspace?: string, force?: boolean) =>
     withGrantRetry(() =>
-      invoke<EngineCatalog>("list_engine_models", { engine, workspace: workspace ?? null }),
+      invoke<EngineCatalog>("list_engine_models", {
+        engine,
+        workspace: workspace ?? null,
+        ...(force ? { force: true } : {}),
+      }),
     ),
   // history
   listSessions: () => invoke<SessionMeta[]>("list_sessions"),
@@ -1736,6 +1749,11 @@ export const ipc = {
     beforeSeq?: number | null,
     forceReload?: boolean,
   ) => invoke<SessionPage>("load_session_page", { engine, sessionId, limit, beforeSeq, forceReload }),
+  /** History pages carry `ccgui-image:<sha>.<ext>` references instead of
+   *  base64. `full` returns the original for the lightbox; otherwise a
+   *  bounded thumbnail is generated once and cached by the backend. */
+  loadSessionImage: (reference: string, full?: boolean) =>
+    invoke<string>("load_session_image", { reference, full }),
   /** Full-text search over message bodies (⌘L palette). FTS5 trigram when
    *  every token is ≥3 chars, exact AND-substring LIKE otherwise. */
   searchMessages: (
@@ -2013,6 +2031,8 @@ export const ipc = {
       decision,
       feedback: feedback ?? null,
     }),
+  /** 启动时恢复仍在等待用户处理的计划。 */
+  listPendingPlanReviews: () => invoke<PlanReview[]>("list_pending_plan_reviews"),
   /** 会话的计划审批历史（重启后历史页加载；按 planId/revision 去重）。 */
   listPlanReviews: (engine: string, sessionId: string) =>
     invoke<PlanReview[]>("list_plan_reviews", { engine, sessionId }),

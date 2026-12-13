@@ -4,6 +4,7 @@ import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import ChevronRight from "lucide-react/dist/esm/icons/chevron-right";
+import ChevronUp from "lucide-react/dist/esm/icons/chevron-up";
 import FolderOpen from "lucide-react/dist/esm/icons/folder-open";
 import FolderSymlink from "lucide-react/dist/esm/icons/folder-symlink";
 import GitBranch from "lucide-react/dist/esm/icons/git-branch";
@@ -734,7 +735,9 @@ export function SidebarDisclosure({
         expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
       )}
     >
-      <div className="min-h-0 overflow-hidden">{mounted ? children : null}</div>
+      {/* Keep the sticky arrow tied to the sidebar scroller. With overflow-clip,
+          the grid item also needs min-w-0 so long titles can't widen the group. */}
+      <div className="min-h-0 min-w-0 overflow-clip">{mounted ? children : null}</div>
     </div>
   );
 }
@@ -805,16 +808,46 @@ function PagedThreadList({
   // 挂载，重开后重新挂载即从 page 0 开始；动画期间快速重开时在 render 中直接
   // 调整（React 推荐的 adjust-state-during-render 模式，effect 会先闪一帧旧页）。
   const [page, setPage] = useState(0);
+  const listRef = useRef<HTMLDivElement>(null);
+  const moreRef = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef(false);
+  const collapseLoaded = () => {
+    restoreFocus.current = true;
+    setPage(0);
+  };
+  useLayoutEffect(() => {
+    if (page !== 0 || !restoreFocus.current) return;
+    restoreFocus.current = false;
+    // The rail disappears with the extra rows. Keep keyboard users on the
+    // same list and bring its compact version back into the scroll viewport.
+    moreRef.current?.focus({ preventScroll: true });
+    listRef.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
+  }, [page]);
   const [prevExpanded, setPrevExpanded] = useState(expanded);
   if (prevExpanded !== expanded) {
     setPrevExpanded(expanded);
     if (expanded) setPage(0);
   }
   const { visibleThreads, hiddenCount } = paginateThreads(threads, threadLimit, page);
+  // The full-height collapse rail owns the left 28px. Pagination starts after
+  // it, so its padded edge remains independently clickable.
   const pageButtonClasses =
-    "flex w-full cursor-pointer items-center rounded-2lg py-[5px] pr-2 pl-4 text-caption-1-medium text-text-tertiary transition-colors duration-150 ease hover:bg-background-secondary-hover hover:text-text-secondary";
+    "ml-7 flex w-[calc(100%-1.75rem)] cursor-pointer items-center rounded-2lg py-[5px] pr-2 pl-2 text-caption-1-medium text-text-tertiary transition-colors duration-150 ease hover:bg-background-secondary-hover hover:text-text-secondary";
   return (
-    <div className="relative flex w-full flex-col gap-0.5 pt-0.5">
+    <div ref={listRef} className="relative flex w-full flex-col gap-0.5 pt-0.5">
+      {page > 0 && (
+        <button
+          type="button"
+          aria-label={t("chat.collapseLoadedSessions")}
+          title={t("chat.collapseLoadedSessions")}
+          onClick={collapseLoaded}
+          className="absolute inset-y-0 left-0 z-10 flex w-7 cursor-pointer items-start rounded-md text-foreground-icon-secondary transition-colors duration-150 hover:bg-background-secondary-hover hover:text-foreground-icon-primary focus-visible:bg-background-secondary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus-ring motion-reduce:transition-none"
+        >
+          <span className="sticky top-1 flex h-7 w-full items-center justify-center">
+            <ChevronUp className="size-3" aria-hidden />
+          </span>
+        </button>
+      )}
       <TreeConnector count={visibleThreads.length} />
       {visibleThreads.map((thread) => (
         <ThreadItem
@@ -828,6 +861,7 @@ function PagedThreadList({
       ))}
       {hiddenCount > 0 ? (
         <button
+          ref={moreRef}
           type="button"
           onClick={() => setPage((value) => value + 1)}
           className={pageButtonClasses}
@@ -838,7 +872,7 @@ function PagedThreadList({
       {page > 0 ? (
         <button
           type="button"
-          onClick={() => setPage(0)}
+          onClick={collapseLoaded}
           className={pageButtonClasses}
         >
           {t("chat.showFewerSessions")}

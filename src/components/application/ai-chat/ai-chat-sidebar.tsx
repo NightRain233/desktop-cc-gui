@@ -1,7 +1,7 @@
 "use client";
 
-import type { Ref } from "react";
-import { useCallback, useMemo, useState } from "react";
+import type { ReactNode, Ref } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ARCHIVED_SECTION_ID,
@@ -24,7 +24,7 @@ import { SessionSearchPalette } from "@/components/application/ai-chat/session-s
 import type { AiChatRepo, AiChatRepoSection, ThreadAction } from "@/components/application/ai-chat/sidebar-types";
 import { cx } from "@/utils/cx";
 
-export type { AiChatRepo, AiChatRepoSection, AiChatThread, ThreadAction } from "@/components/application/ai-chat/sidebar-types";
+export type { AiChatRepo, AiChatRepoSection, ThreadAction } from "@/components/application/ai-chat/sidebar-types";
 
 /**
  * Board UI → "ai_chat" → Sidebar (node 4030:5910, 260×876), adapted to live
@@ -34,9 +34,10 @@ export type { AiChatRepo, AiChatRepoSection, AiChatThread, ThreadAction } from "
  * footer, context menus) lives in sidebar-chrome.tsx.
  */
 
-export function AiChatSidebar({
+export const AiChatSidebar = memo(function AiChatSidebar({
   repos = [],
   sections,
+  workspaceMonitor,
   archivedRepos = [],
   className,
   width = 260,
@@ -67,6 +68,8 @@ export function AiChatSidebar({
   repos?: AiChatRepo[];
   /** Grouped repo tree (工作区二级分类); omitted = flat `repos` list. */
   sections?: AiChatRepoSection[];
+  /** Content above the workspace groups in the scroll area. */
+  workspaceMonitor?: ReactNode;
   /** Archived workspaces for the bottom 已归档 section (labels only). */
   archivedRepos?: AiChatRepo[];
   className?: string;
@@ -183,6 +186,7 @@ export function AiChatSidebar({
           <WorkspaceSection
             repos={repos}
             sections={sections}
+            beforeTree={workspaceMonitor}
             collapsedGroups={collapsedGroups}
             isRepoExpanded={isRepoExpanded}
             onToggleRepo={toggleRepoExpanded}
@@ -244,4 +248,4 @@ export function AiChatSidebar({
       />
     </aside>
   );
-}
+});

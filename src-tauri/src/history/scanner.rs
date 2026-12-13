@@ -23,7 +23,8 @@ pub(super) static SCAN_LOCK: parking_lot::Mutex<()> = parking_lot::Mutex::new(()
 /// slash-prefixed titles). v10: internal frames are hidden only when a live
 /// capture validator recorded their identity, so summaries derived by the
 /// older "any JSON-valid frame" guess are stale.
-const TITLE_VERSION: &str = "10";
+/// v13：纯图片消息也能使会话可见，升级自 v12 时只需复核原先计数为零的记录。
+pub(super) const TITLE_VERSION: &str = "13";
 
 // ==================== Scan ====================
 
@@ -174,7 +175,7 @@ fn stat_all(
 /// changed unless indexed summaries were produced by an older derivation.
 struct Tier1 {
     signature: String,
-    retitle_pending: bool,
+    title_version: Option<String>,
 }
 
 fn tier1_gate(db: &crate::db::Db, signature: String) -> Result<Option<Tier1>, String> {
@@ -196,16 +197,15 @@ fn tier1_gate(db: &crate::db::Db, signature: String) -> Result<Option<Tier1>, St
             |r| r.get(0),
         )
         .ok();
-    // A summary derivation change invalidates every indexed title and preview:
-    // their old values cannot reliably identify which normalization rule is
-    // missing (for example, a visible prefix followed by a host-only tail).
-    let retitle_pending = title_version.as_deref() != Some(TITLE_VERSION);
-    if previous.as_deref() == Some(signature.as_str()) && row_count > 0 && !retitle_pending {
+    if previous.as_deref() == Some(signature.as_str())
+        && row_count > 0
+        && title_version.as_deref() == Some(TITLE_VERSION)
+    {
         return Ok(None);
     }
     Ok(Some(Tier1 {
         signature,
-        retitle_pending,
+        title_version,
     }))
 }
 
@@ -222,17 +222,16 @@ struct IndexedFile {
     accepted_signature: String,
 }
 
-/// Prefetch (brief lock) the stored per-file index state and, while a summary
-/// migration runs, mark every indexed path stale. Parsing remains lock-free.
+/// Mark only paths affected by a summary migration. Parsing remains lock-free.
 fn prefetch_stat_keys(
     db: &crate::db::Db,
-    retitle_pending: bool,
+    title_version: Option<&str>,
 ) -> Result<(std::collections::HashMap<String, IndexedFile>, HashSet<String>), String> {
     let conn = db.0.lock();
     let mut stmt = conn
         .prepare(
             "SELECT file_path, file_size, file_mtime_ms, engine, session_id,
-                    workspace_path, accepted_frames_signature
+                    workspace_path, accepted_frames_signature, message_count
              FROM sessions",
         )
         .map_err(|e| e.to_string())?;
@@ -248,23 +247,29 @@ fn prefetch_stat_keys(
                     workspace_path: r.get(5)?,
                     accepted_signature: r.get(6)?,
                 },
+                r.get::<_, i64>(7)?,
             ))
         })
         .map_err(|e| e.to_string())?;
     let mut stats = std::collections::HashMap::new();
+    let mut stale = HashSet::new();
     for row in rows {
         match row {
-            Ok((path, indexed)) => {
+            Ok((path, indexed, count)) => {
+                // Earlier title migrations require rebuilding every summary.
+                // Only v12 → v13 can identify affected rows by their old count.
+                let needs_refresh = match (title_version, TITLE_VERSION) {
+                    (Some("12"), "13") => count == 0,
+                    (previous, current) => previous != Some(current),
+                };
+                if needs_refresh {
+                    stale.insert(path.clone());
+                }
                 stats.insert(path, indexed);
             }
             Err(e) => eprintln!("[scanner] skipping undecodable session stat row: {e}"),
         }
     }
-    let stale = if retitle_pending {
-        stats.keys().cloned().collect()
-    } else {
-        HashSet::new()
-    };
     Ok((stats, stale))
 }
 
@@ -807,7 +812,7 @@ fn scan_inner(
             reused: candidates.len(),
         });
     };
-    let (stat_keys, stale_paths) = prefetch_stat_keys(db, tier1.retitle_pending)?;
+    let (stat_keys, stale_paths) = prefetch_stat_keys(db, tier1.title_version.as_deref())?;
 
     // Phase A (lock-free): parse changed files, collect rows to upsert.
     let total = candidates.len();
@@ -861,7 +866,7 @@ fn scan_inner(
         db,
         &rows,
         &tier1,
-        !tier1.retitle_pending || retitle_complete,
+        tier1.title_version.as_deref() == Some(TITLE_VERSION) || retitle_complete,
     )?;
     prune_missing_file_sessions(db, &candidates)?;
     prune_stale_sessions(db)?;
@@ -1646,6 +1651,55 @@ pub(super) mod tests {
             .map_err(|e| e.to_string())?
         };
         assert_eq!(title, "你好啊");
+        drop(db);
+        std::fs::remove_dir_all(&home).ok();
+        Ok(())
+    }
+
+    #[test]
+    fn scan_distinguishes_empty_and_image_only_sessions_after_upgrade() -> Result<(), String> {
+        let home = scratch_dir("scan-empty-threads");
+        let workspace = home.join("ws");
+        let dir = home.join(".codex/sessions");
+        std::fs::create_dir_all(&workspace).unwrap();
+        std::fs::create_dir_all(&dir).unwrap();
+        let _guard = HomeGuard::set(&home);
+        let db = crate::db::Db::open_at(&home.join("app.db")).map_err(|e| e.to_string())?;
+        db.0.lock().execute(
+            "INSERT INTO workspaces(id, path, name) VALUES('w1', ?1, 'ws')",
+            [workspace.to_string_lossy().as_ref()],
+        ).unwrap();
+        let write = |id: &str, part: Option<serde_json::Value>| {
+            let header = serde_json::json!({"type":"session_meta","payload":{"id":id,"cwd":workspace}});
+            let mut body = format!("{header}\n");
+            if let Some(part) = part {
+                let turn = serde_json::json!({"type":"response_item","payload":{
+                    "type":"message","role":"user","content":[part]
+                }});
+                body.push_str(&format!("{turn}\n"));
+            }
+            std::fs::write(dir.join(format!("rollout-2026-09-06T21-52-11-{id}.jsonl")), body).unwrap();
+        };
+        write("empty", None);
+        write("picture", Some(serde_json::json!({"type":"input_image","image_url":"data:image/png;base64,aGk="})));
+        write("text", Some(serde_json::json!({"type":"input_text","text":"hello"})));
+        assert_eq!(scan_with(&db, || {})?.reparsed, 3);
+        let counts = || {
+            let conn = db.0.lock();
+            let mut query = conn.prepare("SELECT message_count FROM sessions ORDER BY session_id").unwrap();
+            query.query_map([], |r| r.get::<_, i64>(0)).unwrap().collect::<Result<Vec<_>, _>>().unwrap()
+        };
+        assert_eq!(counts(), [0, 1, 1]);
+        db.0.lock().execute_batch(
+            "UPDATE sessions SET message_count=0 WHERE session_id='picture';
+             UPDATE meta SET value='12' WHERE key='title_version';"
+        ).unwrap();
+        assert_eq!(scan_with(&db, || {})?.reparsed, 2);
+        assert_eq!(counts(), [0, 1, 1]);
+        assert_eq!(scan_with(&db, || {})?.reparsed, 0);
+        write("empty", Some(serde_json::json!({"type":"input_text","text":"hello"})));
+        assert_eq!(scan_with(&db, || {})?.reparsed, 1);
+        assert_eq!(counts(), [1, 1, 1]);
         drop(db);
         std::fs::remove_dir_all(&home).ok();
         Ok(())

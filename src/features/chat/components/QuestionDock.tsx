@@ -1,9 +1,8 @@
-import { useMemo } from "react";
+import { pendingInteractions } from "../pending-interactions";
 import { useChatStore } from "../store";
 import { centerColumnClass } from "../chat-column";
 import { useScopedSessionKey } from "../split/session-scope";
 import { QuestionCard } from "./QuestionCard";
-import { memoizeMessageHistory } from "./memoize-message-history";
 
 /**
  * The active session's pending AskUserQuestion, or null. The dock takes over
@@ -12,14 +11,10 @@ import { memoizeMessageHistory } from "./memoize-message-history";
  */
 export function usePendingQuestion() {
   const key = useScopedSessionKey();
-  const pendingQuestion = useMemo(() => memoizeMessageHistory((messages) => {
-    for (let i = messages.length - 1; i >= 0; i--) {
-      const m = messages[i];
-      if (m.role === "question" && m.question?.status === "pending") return m;
-    }
-    return null;
-  }), []);
-  return useChatStore((s) => key ? pendingQuestion(s.bySession[key]?.messages) : null);
+  return useChatStore((s) => {
+    const messages = key && s.bySession[key]?.messages;
+    return messages ? pendingInteractions(messages).question?.message ?? null : null;
+  });
 }
 
 /**
@@ -33,7 +28,7 @@ export function QuestionDock() {
   if (!pending) return null;
   return (
     <div className={centerColumnClass(wide)}>
-      <div className="rounded-xl border border-separator-border bg-background-secondary-default px-3.5 py-3 shadow-lg">
+      <div className="rounded-2xl border border-border-elevated bg-background-elevated px-4 py-3.5 shadow-composer">
         <QuestionCard message={pending} />
       </div>
     </div>

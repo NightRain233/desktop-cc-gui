@@ -81,10 +81,8 @@ function focusRow(root: HTMLElement | null, delta: 1 | -1) {
 
 /** Answering state for the docked card; kept JSX-free so the component below
  *  only composes the header, options, and footer. */
-function useQuestionAnswers(questions: QuestionSpec[], seq: number) {
+function useQuestionAnswers(questions: QuestionSpec[], key: string, seq: number) {
   const respondToQuestion = useChatStore((s) => s.respondToQuestion);
-  // 会话 key 取自所属栏位：分屏时各格管各格的问答卡。
-  const key = useScopedSessionKey();
   const [picked, setPicked] = useState<AnswerMap>({});
   const [other, setOther] = useState<TextMap>({});
   const [page, setPage] = useState(0);
@@ -128,7 +126,6 @@ function useQuestionAnswers(questions: QuestionSpec[], seq: number) {
   };
 
   return {
-    key,
     picked,
     other,
     page,
@@ -316,7 +313,19 @@ function QuestionOptions({
   );
 }
 
+type ScopedCardProps = { message: Message; sessionKey: string };
+
 export function QuestionCard({ message }: { message: Message }) {
+  const sessionKey = useScopedSessionKey();
+  const question = message.question;
+  // A bridge re-ask can change requestId on the same row, and a history
+  // reload can renumber it. Keep local answers only for that pane's action.
+  const action = message.actionSeq ?? message.seq;
+  const key = JSON.stringify([sessionKey, question?.runId, action]);
+  return <AskQuestionCard key={key} message={message} sessionKey={sessionKey} />;
+}
+
+function AskQuestionCard({ message, sessionKey }: ScopedCardProps) {
   const { t } = useTranslation();
   const rootRef = useRef<HTMLDivElement>(null);
   const question = message.question;
@@ -333,7 +342,7 @@ export function QuestionCard({ message }: { message: Message }) {
     typeOther,
     answer,
     skip,
-  } = useQuestionAnswers(question?.questions ?? EMPTY_QUESTIONS, message.seq);
+  } = useQuestionAnswers(question?.questions ?? EMPTY_QUESTIONS, sessionKey, message.actionSeq ?? message.seq);
   if (!question || !current) return null;
   const { questions } = question;
 
@@ -448,7 +457,7 @@ export function QuestionRecord({ message }: { message: Message }) {
             const shown = Array.isArray(value) ? value.join(", ") : value ?? "";
             return (
               <div key={qi} className="break-words">
-                {q.question} → {shown}
+                {q.question} → {shown || t("chat.questionAnswered")}
               </div>
             );
           })}

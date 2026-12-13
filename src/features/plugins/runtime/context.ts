@@ -129,6 +129,8 @@ export interface PluginHandle {
    *  reversed — outermost effects unwind before the registrations they were
    *  built on. */
   disposers: Disposer[];
+  /** Internal to this instance. Re-enabling the same id creates a new handle. */
+  disposed: boolean;
 }
 
 export class DocumentStorageConflictError extends Error {
@@ -213,12 +215,21 @@ export function createPluginContext(
   /** Missing-permission failures throw: a plugin probing beyond its manifest
    *  is a bug the developer should see, not a silent no-op. Unknown
    *  permissions never reach here — validateManifest rejects them at load. */
-  const requirePermission = (capability: string) => {
+  const requirePermission = (capability: string, action?: "register") => {
     if (!manifest.permissions.includes(capability)) {
       throw new Error(`[plugins] "${id}" used ${capability} without declaring it in permissions`);
     }
+    // Check before an upsert so a stale instance cannot evict its successor.
+    if (action === "register" && handle.disposed) {
+      throw new Error(`[plugins] "${id}" instance has been unloaded`);
+    }
   };
   const track = (d: Disposer): Disposer => {
+    // A synchronous registry notification may itself have unloaded us.
+    if (handle.disposed) {
+      d();
+      throw new Error(`[plugins] "${id}" instance has been unloaded`);
+    }
     disposers.push(d);
     return d;
   };
@@ -229,7 +240,7 @@ export function createPluginContext(
     react: React,
     hooks: {
       registerSessionHooks(hooks) {
-        requirePermission("session.lifecycle.read");
+        requirePermission("session.lifecycle.read", "register");
         // Snapshot at registration: the runtime dispatches the stored fields,
         // so the checked surface must be what is stored — never the live,
         // plugin-owned object (see registerTurnHooks, where mutation would
@@ -238,15 +249,15 @@ export function createPluginContext(
       },
       registerTurnHooks(hooks) {
         if (hooks.onTurnStarted || hooks.onRuntimeEvent || hooks.afterTurn) {
-          requirePermission("runtime.events.read");
+          requirePermission("runtime.events.read", "register");
         }
         if (hooks.beforeTurn || hooks.onInternalMessage) {
-          requirePermission("prompt.contribute.internal");
+          requirePermission("prompt.contribute.internal", "register");
         }
         return track(registerTurnHooks(id, { ...hooks }));
       },
       registerRuntimeSwitchHooks(hooks) {
-        requirePermission("runtime.switch.observe");
+        requirePermission("runtime.switch.observe", "register");
         return track(registerRuntimeSwitchHooks(id, { ...hooks }));
       },
     },
@@ -378,7 +389,7 @@ export function createPluginContext(
     },
     ui: {
       registerConversationMode(def) {
-        requirePermission("ui:conversation-mode");
+        requirePermission("ui:conversation-mode", "register");
         return track(conversationModeRegistry.register({
           id: scopedPluginId(id, def.key),
           label: () => runAsPlugin(def.label),
@@ -386,7 +397,7 @@ export function createPluginContext(
         }));
       },
       registerSettingsSection(def) {
-        requirePermission("ui:settings-section");
+        requirePermission("ui:settings-section", "register");
         const key = scopedPluginId(id, def.key);
         return track(
           settingsRegistry.register({
@@ -401,7 +412,7 @@ export function createPluginContext(
         );
       },
       registerAddMenuRow(def) {
-        requirePermission("ui:add-menu");
+        requirePermission("ui:add-menu", "register");
         const rowId = scopedPluginId(id, def.key);
         return track(
           addMenuRegistry.register({
@@ -414,7 +425,7 @@ export function createPluginContext(
         );
       },
       registerComposerSlot(def) {
-        requirePermission("ui:composer-status");
+        requirePermission("ui:composer-status", "register");
         return track(
           composerSlotRegistry.register({
             id: scopedPluginId(id, def.key),
@@ -425,7 +436,7 @@ export function createPluginContext(
         );
       },
       registerPanelTab(def) {
-        requirePermission("ui:panel-tab");
+        requirePermission("ui:panel-tab", "register");
         return track(
           panelTabRegistry.register({
             id: scopedPluginId(id, def.key),
@@ -437,7 +448,7 @@ export function createPluginContext(
         );
       },
       registerStatusBarItem(def) {
-        requirePermission("ui:status-bar");
+        requirePermission("ui:status-bar", "register");
         return track(
           statusBarRegistry.register({
             id: scopedPluginId(id, def.key),
@@ -448,7 +459,7 @@ export function createPluginContext(
         );
       },
       registerComposerStatusItem(def) {
-        requirePermission("ui:composer-status");
+        requirePermission("ui:composer-status", "register");
         return track(
           composerStatusRegistry.register({
             id: scopedPluginId(id, def.key),
@@ -458,7 +469,7 @@ export function createPluginContext(
         );
       },
       registerOverlay(def) {
-        requirePermission("ui:overlay");
+        requirePermission("ui:overlay", "register");
         return track(overlayRegistry.register({
           id: scopedPluginId(id, def.key),
           component: def.component,
@@ -466,7 +477,7 @@ export function createPluginContext(
         }));
       },
       registerCommand(def) {
-        requirePermission("ui:command");
+        requirePermission("ui:command", "register");
         return track(
           commandRegistry.register({
             id: scopedPluginId(id, def.key),
@@ -477,7 +488,7 @@ export function createPluginContext(
         );
       },
       registerFileLinkMenuItem(def) {
-        requirePermission("ui:file-link-menu");
+        requirePermission("ui:file-link-menu", "register");
         return track(fileLinkMenuRegistry.register({
           id: scopedPluginId(id, def.key),
           label: (target) => runAsPlugin(() => def.label(target)),
@@ -490,7 +501,7 @@ export function createPluginContext(
         }));
       },
       registerSessionMenuItem(def) {
-        requirePermission("ui:session-menu");
+        requirePermission("ui:session-menu", "register");
         return track(
           sessionMenuRegistry.register({
             id: scopedPluginId(id, def.key),
@@ -507,7 +518,7 @@ export function createPluginContext(
         window.location.hash = `#/settings?page=${scopedPluginId(id, key)}`;
       },
       registerMarkdownRenderer(def) {
-        requirePermission("ui:markdown");
+        requirePermission("ui:markdown", "register");
         return track(
           markdownRegistry.register({
             id: scopedPluginId(id, def.key),
@@ -518,7 +529,7 @@ export function createPluginContext(
         );
       },
       registerPage(def) {
-        requirePermission("ui:page");
+        requirePermission("ui:page", "register");
         return track(
           pageRegistry.register({
             id: scopedPluginId(id, def.key),
@@ -528,7 +539,7 @@ export function createPluginContext(
         );
       },
       registerTimelineRowRenderer(def) {
-        requirePermission("ui:timeline-row");
+        requirePermission("ui:timeline-row", "register");
         return track(
           timelineRowRegistry.register({
             id: scopedPluginId(id, def.key),
@@ -538,7 +549,7 @@ export function createPluginContext(
         );
       },
       registerWorkspaceMenuItem(def) {
-        requirePermission("ui:workspace-menu");
+        requirePermission("ui:workspace-menu", "register");
         // Callbacks fire from host render/click paths, so each hop is marked
         // as plugin code (same as registerAddMenuRow/registerCommand).
         const visible = def.visible;
@@ -554,7 +565,7 @@ export function createPluginContext(
         );
       },
       registerSidebarNav(def) {
-        requirePermission("ui:sidebar-entry");
+        requirePermission("ui:sidebar-entry", "register");
         const badge = def.badge;
         return track(
           sidebarNavRegistry.register({
@@ -578,7 +589,7 @@ export function createPluginContext(
         );
       },
       registerWorktreeBadges(def) {
-        requirePermission("ui:worktree-badge");
+        requirePermission("ui:worktree-badge", "register");
         return createWorktreeBadgeHandle({
           pluginId: id,
           sourceKey: scopedPluginId(id, def.key),
@@ -589,7 +600,7 @@ export function createPluginContext(
         });
       },
       registerCenterTab(def) {
-        requirePermission("ui:center-tab");
+        requirePermission("ui:center-tab", "register");
         return track(
           centerTabRegistry.register({
             id: scopedPluginId(id, def.key),
@@ -614,7 +625,7 @@ export function createPluginContext(
     },
     theme: {
       injectCss(css) {
-        requirePermission("theme");
+        requirePermission("theme", "register");
         return track(mountPluginCss(id, css));
       },
       setTokens(tokens) {
@@ -624,9 +635,13 @@ export function createPluginContext(
     },
     i18n: {
       addBundle(lang, ns, resources) {
-        requirePermission("i18n");
+        requirePermission("i18n", "register");
         i18n.addResourceBundle(lang, ns, resources, true, true);
+        let removed = false;
         return track(() => {
+          // The next instance may already own this language and namespace.
+          if (removed) return;
+          removed = true;
           // i18next ≥19.10; absence means the bundle stays until reload —
           // acceptable residual state, logged rather than thrown.
           if (typeof i18n.removeResourceBundle === "function") i18n.removeResourceBundle(lang, ns);
@@ -650,8 +665,10 @@ export function createPluginContext(
     },
     events: {
       on(topic, cb) {
-        requirePermission("events");
-        return track(pluginBus.on(topic, (data) => runAsPlugin(() => cb(data))));
+        requirePermission("events", "register");
+        return track(pluginBus.on(topic, (data) => {
+          if (!handle.disposed) runAsPlugin(() => cb(data));
+        }));
       },
       emit(topic, data) {
         requirePermission("events");
@@ -735,7 +752,7 @@ export function createPluginContext(
         return Promise.resolve().then(() => interruptPluginChatRun(id, def));
       },
       registerSource(def) {
-        requirePermission("host:session");
+        requirePermission("host:session", "register");
         // 入口校验:不合规 def 同步抛回插件(登记期 bug 应当即暴露),
         // 否则非函数 list 会在每次会话刷新时才炸,且连累其他源。
         if (
@@ -927,5 +944,6 @@ export function createPluginContext(
     },
   };
 
-  return { manifest, ctx, disposers };
+  const handle = { manifest, ctx, disposers, disposed: false };
+  return handle;
 }

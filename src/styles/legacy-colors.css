@@ -5,6 +5,8 @@
  * from the installed Tailwind palette and the app's semantic overrides. */
 @supports not (color: oklch(0.5 0 0)) {
   :root {
+    --color-amber-400: rgb(255 185 0);
+    --color-amber-500: rgb(254 154 0);
     --color-blue-100: rgb(219 234 254);
     --color-blue-200: rgb(190 219 255);
     --color-blue-300: rgb(142 197 255);
